@@ -552,7 +552,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commitmentsTitle => 'Gameyas & installments';
 
   @override
-  String get commitmentsSubtitle => 'Track gameyas and installments. Each payment is saved in Expenses and taken from a balance source. On your turn, the pot is added to Income.';
+  String get commitmentsSubtitle => 'Track a gameya or an installment. Gameya money stays in its own balance: payments add to it, and the payout is deducted when that turn is collected. It is not mixed with the rest of your balance.';
 
   @override
   String get commitmentsGameyas => 'Gameyas';
@@ -570,7 +570,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commitmentsEditTitle => 'Edit';
 
   @override
-  String get commitmentsGameyaHint => 'A gameya: everyone pays the same amount each month, and one person receives the full pot on their turn.';
+  String get commitmentsGameyaHint => 'Each month people pay the share. Whoever is receiving does not pay their shares that month. If two people share the turn, the pot is split and each pays half a share so it matches one full payout.';
 
   @override
   String get commitmentsInstallmentHint => 'An installment plan: a fixed monthly payment until the total is paid off.';
@@ -603,7 +603,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commitmentsMembersTitle => 'People, in turn order';
 
   @override
-  String get commitmentsMembersHint => 'The first name receives the pot in month one. Mark your own name with “Me”.';
+  String get commitmentsMembersHint => 'The first name receives the pot in month one. Repeat a name for a second share. Add a partner to split a turn. Mark yourself with “Me”.';
 
   @override
   String get commitmentsMemberHint => 'Name';
@@ -697,6 +697,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commitmentsUndo => 'Undo';
+
+  @override
+  String commitmentsRoundStatus(int round, int paid, int total) {
+    return 'Round $round · $paid of $total paid';
+  }
+
+  @override
+  String commitmentsPotBalance(String amount) {
+    return 'Gameya balance $amount';
+  }
+
+  @override
+  String get commitmentsPayer => 'Payer';
+
+  @override
+  String commitmentsPays(String amount) {
+    return 'Pays $amount';
+  }
+
+  @override
+  String commitmentsReceives(String amount) {
+    return 'Receives $amount';
+  }
+
+  @override
+  String get commitmentsSkippedPay => 'Does not pay this round';
+
+  @override
+  String get commitmentsCollectAction => 'Collect';
+
+  @override
+  String get commitmentsCollectedDone => 'Collected';
+
+  @override
+  String get commitmentsPotRecorded => 'Saved in the gameya balance';
+
+  @override
+  String commitmentsPaidOn(String date) {
+    return 'Paid $date';
+  }
+
+  @override
+  String commitmentsCollectedOn(String date) {
+    return 'Collected $date';
+  }
 
   @override
   String get commitmentsDeleteTitle => 'Remove this?';
@@ -2982,6 +3027,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get monthlyReportShort => 'Report';
 
   @override
+  String get weeklyReportTitle => 'Weekly report';
+
+  @override
+  String get weeklyReportSpent => 'Spent this week';
+
+  @override
+  String weeklyReportCompared(String amount, String change) {
+    return 'Week before: $amount ($change)';
+  }
+
+  @override
+  String get weeklyReportByDay => 'Day by day';
+
+  @override
+  String get weeklyReportEmpty => 'Nothing was spent this week.';
+
+  @override
+  String get weeklyReportNotificationTitle => 'Your week of spending';
+
+  @override
+  String weeklyReportNotificationBody(String amount) {
+    return 'You spent $amount last week. Open Pockio to see the breakdown.';
+  }
+
+  @override
+  String get weeklyReportNotificationEmpty => 'No spending last week. Open your weekly report.';
+
+  @override
+  String notificationsScheduledWeeklySubtitle(String when) {
+    return 'Next weekly report · $when';
+  }
+
+  @override
   String get monthlyReportVsLastMonth => 'Compared to last month';
 
   @override
@@ -3224,7 +3302,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String budgetRemaining(String amount) {
-    return 'Remaining from your daily budget';
+    return '$amount remaining';
   }
 
   @override
@@ -3299,4 +3377,117 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dailyExpensesEmptyMessage => 'You haven\'t recorded any expenses today yet.';
+
+  @override
+  String get dailyCheckInTitle => 'Log today';
+
+  @override
+  String get dailyCheckInSubtitle => 'An expense, an income, or a quiet day. Both count.';
+
+  @override
+  String get dailyCheckInExpense => 'Expense';
+
+  @override
+  String get dailyCheckInIncome => 'Income';
+
+  @override
+  String get dailyCheckInQuiet => 'Nothing today';
+
+  @override
+  String get dailyCheckInLater => 'Later';
+
+  @override
+  String get dailyCheckInQuietSaved => 'Saved. Today is a quiet day.';
+
+  @override
+  String get smsImportNudgeTitle => 'Bank messages';
+
+  @override
+  String smsImportNudgeBody(int count) {
+    return 'You have $count bank messages that can be logged.';
+  }
+
+  @override
+  String smsImportNudgeBanner(int count) {
+    return '$count bank messages are still not logged';
+  }
+
+  @override
+  String get smsImportNudgeAction => 'Review';
+
+  @override
+  String get smsImportDiscoverTitle => 'Log spending from your bank messages';
+
+  @override
+  String get smsImportDiscoverAction => 'Try it';
+
+  @override
+  String get inviteFriendTitle => 'Invite someone you spend with';
+
+  @override
+  String get inviteFriendReason => 'A shared ledger only works when both of you are on the app. The message tells them to download it and send you their username, so you can see who paid what.';
+
+  @override
+  String get inviteFriendAction => 'Send invite';
+
+  @override
+  String get inviteFriendCopied => 'Message copied. Send it from anywhere.';
+
+  @override
+  String get inviteFriendMissing => 'Not on the app yet? Send an invite. They make an account, send you their username, then you add them here.';
+
+  @override
+  String inviteFriendShareBody(String username, String link) {
+    return 'I\'m $username on Pockio. If we spend together, download it and send me your username so we can see who paid.\n$link';
+  }
+
+  @override
+  String inviteFriendShareBodyNoName(String link) {
+    return 'If we spend together, download Pockio and send me your username so we can see who paid.\n$link';
+  }
+
+  @override
+  String get appBenefitImportTitle => 'From a bank message';
+
+  @override
+  String get appBenefitImportBody => 'Log spending without typing.';
+
+  @override
+  String get appBenefitWeekTitle => 'This week\'s spending';
+
+  @override
+  String get appBenefitWeekBody => 'See where the money went.';
+
+  @override
+  String get appBenefitRecurringTitle => 'Fixed bills';
+
+  @override
+  String get appBenefitRecurringBody => 'Rent and subscriptions log themselves.';
+
+  @override
+  String get appBenefitStatsTitle => 'A clear picture';
+
+  @override
+  String get appBenefitStatsBody => 'Income and spending, in one place.';
+
+  @override
+  String get moreAppsTitle => 'More apps';
+
+  @override
+  String get moreAppsSubtitle => 'Tap a picture to open its download page.';
+
+  @override
+  String get moreAppsHide => 'Hide';
+
+  @override
+  String get moreAppsDownload => 'Download';
+
+  @override
+  String get moreAppsRawiBody => 'Podcasts and audio stories in one place.';
+
+  @override
+  String get moreAppsReminderyBody => 'Reminders and tasks so nothing gets missed.';
+
+  @override
+  String get moreAppsPlayoBody => 'Short games with friends, or against the AI.';
 }

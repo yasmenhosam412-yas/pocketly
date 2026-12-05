@@ -2,6 +2,7 @@ import 'package:get_it/get_it.dart';
 import 'package:imrpo/core/services/app_lock_service.dart';
 import 'package:imrpo/core/services/association_context.dart';
 import 'package:imrpo/core/services/bill_reminder_preferences.dart';
+import 'package:imrpo/core/services/daily_check_in_store.dart';
 import 'package:imrpo/core/services/daily_digest_preferences.dart';
 import 'package:imrpo/core/services/notification_inbox_store.dart';
 import 'package:imrpo/core/services/notification_inbox_sync_service.dart';
@@ -38,6 +39,7 @@ import 'package:imrpo/core/services/onboarding_preferences.dart';
 import 'package:imrpo/features/association_invites/data/association_invite_datasource.dart';
 import 'package:imrpo/core/services/sms_bulk_import_service.dart';
 import 'package:imrpo/core/services/sms_import_service.dart';
+import 'package:imrpo/core/services/sms_import_nudge_service.dart';
 import 'package:imrpo/core/services/sms_imported_registry.dart';
 import 'package:imrpo/features/auth/data/datasources/auth_datasource.dart';
 import 'package:imrpo/features/auth/data/datasources/auth_datasource_impl.dart';
@@ -163,9 +165,7 @@ void setupServiceLocator() {
     () => OfflineTransactionStore(),
   );
 
-  getIt.registerLazySingleton<InitialBalanceStore>(
-    () => InitialBalanceStore(),
-  );
+  getIt.registerLazySingleton<InitialBalanceStore>(() => InitialBalanceStore());
 
   getIt.registerLazySingleton<OfflineTransactionSyncService>(
     () => OfflineTransactionSyncService(),
@@ -180,15 +180,22 @@ void setupServiceLocator() {
   getIt.registerLazySingleton<PaymentMethodsStore>(() => PaymentMethodsStore());
   getIt.registerLazySingleton<WalletCurrencyStore>(() => WalletCurrencyStore());
   getIt.registerLazySingleton<MerchantMemoryStore>(() => MerchantMemoryStore());
-  getIt.registerLazySingleton<SalaryDayPreferences>(() => SalaryDayPreferences());
+  getIt.registerLazySingleton<SalaryDayPreferences>(
+    () => SalaryDayPreferences(),
+  );
   getIt.registerLazySingleton(
     () => SalaryDayAllocator(
       addExpenseUsecase: getIt<AddExpenseUsecase>(),
       updatePlanSavedUsecase: getIt<UpdatePlanSavedUsecase>(),
     ),
   );
-  getIt.registerLazySingleton<ExpenseShortcutsStore>(() => ExpenseShortcutsStore());
+  getIt.registerLazySingleton<ExpenseShortcutsStore>(
+    () => ExpenseShortcutsStore(),
+  );
   getIt.registerLazySingleton<SmsImportService>(() => SmsImportService());
+  getIt.registerLazySingleton<SmsImportNudgeService>(
+    () => SmsImportNudgeService(),
+  );
 
   getIt.registerLazySingleton<SmsImportedRegistry>(() => SmsImportedRegistry());
 
@@ -207,6 +214,7 @@ void setupServiceLocator() {
   getIt.registerLazySingleton<DailyDigestPreferences>(
     () => DailyDigestPreferences(),
   );
+  getIt.registerLazySingleton<DailyCheckInStore>(() => DailyCheckInStore());
 
   getIt.registerLazySingleton<NotificationInboxStore>(
     () => NotificationInboxStore(),
@@ -329,7 +337,8 @@ void setupServiceLocator() {
   );
 
   getIt.registerLazySingleton(
-    () => RenameIncomeSourceUsecase(incomeRepository: getIt<IncomeRepository>()),
+    () =>
+        RenameIncomeSourceUsecase(incomeRepository: getIt<IncomeRepository>()),
   );
 
   getIt.registerLazySingleton(
@@ -384,7 +393,8 @@ void setupServiceLocator() {
     () => DeleteExpenseUsecase(expenseRepository: getIt<ExpenseRepository>()),
   );
   getIt.registerLazySingleton(
-    () => DeleteAllExpensesUsecase(expenseRepository: getIt<ExpenseRepository>()),
+    () =>
+        DeleteAllExpensesUsecase(expenseRepository: getIt<ExpenseRepository>()),
   );
 
   getIt.registerLazySingleton(

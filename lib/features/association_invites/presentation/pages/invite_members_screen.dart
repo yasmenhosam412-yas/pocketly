@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:imrpo/core/l10n/l10n_entity_strings.dart';
 import 'package:imrpo/core/services/association_invite_disclaimer_prefs.dart';
+import 'package:imrpo/core/services/invite_friend_share.dart';
 import 'package:imrpo/core/services/service_locator.dart';
 import 'package:imrpo/core/utils/app_colors.dart';
+import 'package:imrpo/core/widgets/app_toast.dart';
 import 'package:imrpo/features/association_invites/data/association_invite_datasource.dart';
 import 'package:imrpo/features/association_invites/domain/entities/profile_search_result.dart';
+import 'package:imrpo/features/home/presentation/bloc/home_bloc.dart';
 import 'package:imrpo/l10n/app_localizations.dart';
 
 class InviteMembersArgs {
@@ -96,6 +100,18 @@ class _InviteMembersScreenState extends State<InviteMembersScreen> {
       return true;
     }
     return false;
+  }
+
+  Future<void> _shareApp() async {
+    final l10n = AppLocalizations.of(context)!;
+    final username = context.read<HomeBloc>().state.profile?.username ?? '';
+    final opened = await openInviteFriendShare(
+      inviteFriendMessage(l10n, username),
+    );
+    if (!mounted) return;
+    if (!opened) {
+      AppToast.show(context, l10n.inviteFriendCopied);
+    }
   }
 
   Future<void> _search() async {
@@ -229,6 +245,46 @@ class _InviteMembersScreenState extends State<InviteMembersScreen> {
                 fontSize: 12,
                 color: AppColors.textMuted,
                 height: 1.4,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Material(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                onTap: _shareApp,
+                borderRadius: BorderRadius.circular(14),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.group_add_rounded,
+                        color: AppColors.primary,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          l10n.inviteFriendMissing,
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 13,
+                            height: 1.35,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.send_rounded,
+                        size: 18,
+                        color: AppColors.primary,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

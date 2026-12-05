@@ -406,6 +406,7 @@ class _InboxTile extends StatelessWidget {
         ScheduledNotificationKind.billReminder =>
           Icons.notifications_active_outlined,
         ScheduledNotificationKind.dailyDigest => Icons.insights_outlined,
+        ScheduledNotificationKind.weeklyReport => Icons.date_range_rounded,
         ScheduledNotificationKind.push => Icons.campaign_outlined,
       };
 
@@ -500,6 +501,7 @@ class _UpcomingTile extends StatelessWidget {
         ScheduledNotificationKind.billReminder =>
           Icons.notifications_active_outlined,
         ScheduledNotificationKind.dailyDigest => Icons.insights_outlined,
+        ScheduledNotificationKind.weeklyReport => Icons.date_range_rounded,
         ScheduledNotificationKind.push => Icons.campaign_outlined,
       };
 

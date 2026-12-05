@@ -1,19 +1,37 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Android applicationId / Play Store package for Pocketly.
 const String kPocketlyPlayStoreId = 'com.yasmen.pocketly';
 
-/// Opens the Pocketly listing in the Play Store app, or the web listing.
-Future<bool> openPocketlyPlayStoreListing() async {
-  final marketUri = Uri.parse('market://details?id=$kPocketlyPlayStoreId');
+const String kPocketlyPlayStoreUrl =
+    'https://play.google.com/store/apps/details?id=$kPocketlyPlayStoreId';
+
+const _playStoreChannel = MethodChannel('imrpo/play_store');
+
+/// Opens a Play Store listing in the store app, or the web listing.
+Future<bool> openPlayStoreListing(String packageId) async {
+  if (!kIsWeb && Platform.isAndroid) {
+    try {
+      final opened = await _playStoreChannel.invokeMethod<bool>('open', {
+        'id': packageId,
+      });
+      if (opened == true) return true;
+    } catch (_) {}
+  }
+
+  final marketUri = Uri.parse('market://details?id=$packageId');
   final httpsUri = Uri.parse(
-    'https://play.google.com/store/apps/details?id=$kPocketlyPlayStoreId',
+    'https://play.google.com/store/apps/details?id=$packageId',
   );
 
   try {
     final openedMarket = await launchUrl(
       marketUri,
-      mode: LaunchMode.externalApplication,
+      mode: LaunchMode.externalNonBrowserApplication,
     );
     if (openedMarket) return true;
   } catch (_) {
@@ -25,4 +43,9 @@ Future<bool> openPocketlyPlayStoreListing() async {
   } catch (_) {
     return false;
   }
+}
+
+/// Opens the Pocketly listing in the Play Store app, or the web listing.
+Future<bool> openPocketlyPlayStoreListing() {
+  return openPlayStoreListing(kPocketlyPlayStoreId);
 }

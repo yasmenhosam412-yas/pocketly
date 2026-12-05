@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:imrpo/core/config/app_router.dart';
 import 'package:imrpo/core/services/android_notification_permission.dart';
+import 'package:imrpo/core/services/notification_tap_router.dart';
 import 'package:imrpo/core/services/notification_inbox_store.dart';
 import 'package:imrpo/core/services/service_locator.dart';
 import 'package:imrpo/features/notifications/domain/notification_inbox_item.dart';
@@ -173,7 +174,7 @@ class FirebaseNotificationService {
   }
 
   void _onLocalNotificationTap(NotificationResponse response) {
-    _openNotificationsHub();
+    handleLocalNotificationResponse(response);
   }
 
   Future<void> _showLocalNotification(RemoteMessage message) async {

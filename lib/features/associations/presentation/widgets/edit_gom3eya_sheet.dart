@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
-import 'package:imrpo/core/services/locale_preferences.dart';
-import 'package:imrpo/core/services/service_locator.dart';
 import 'package:imrpo/core/utils/app_colors.dart';
+import 'package:imrpo/core/utils/app_date_picker.dart';
 import 'package:imrpo/core/widgets/app_toast.dart';
 import 'package:imrpo/core/widgets/egp_amount_form_field.dart';
 import 'package:imrpo/features/associations/domain/entities/association_hub_data.dart';
@@ -241,13 +239,13 @@ class _EditGom3eyaSheetState extends State<_EditGom3eyaSheet> {
       initialDate: current ?? _start ?? now,
       firstDate: DateTime(2020),
       lastDate: DateTime(now.year + 15),
+      builder: AppDatePicker.localize,
     );
   }
 
   String _formatDate(DateTime? date, AppLocalizations l10n) {
     if (date == null) return l10n.associationHubDateNotSet;
-    final locale = getIt<LocalePreferences>().locale.toString();
-    return DateFormat.yMMMd(locale).format(date);
+    return AppDatePicker.format(context, date);
   }
 
   void _save() {

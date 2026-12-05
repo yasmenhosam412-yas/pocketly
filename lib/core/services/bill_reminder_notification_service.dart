@@ -6,6 +6,7 @@ import 'package:imrpo/core/services/bill_reminder_debug_log.dart';
 import 'package:imrpo/core/services/bill_reminder_preferences.dart';
 import 'package:imrpo/core/services/currency_preferences.dart';
 import 'package:imrpo/core/services/locale_preferences.dart';
+import 'package:imrpo/core/services/notification_tap_router.dart';
 import 'package:imrpo/core/services/service_locator.dart';
 import 'package:imrpo/features/bill_reminders/domain/bill_reminder_day_helper.dart';
 import 'package:imrpo/features/bill_reminders/domain/entities/bill_reminder.dart';
@@ -49,6 +50,7 @@ class BillReminderNotificationService {
       const ios = DarwinInitializationSettings();
       await _plugin.initialize(
         const InitializationSettings(android: android, iOS: ios),
+        onDidReceiveNotificationResponse: handleLocalNotificationResponse,
       );
       billReminderLog('initialize: plugin initialized');
 

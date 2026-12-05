@@ -12,6 +12,13 @@ class GameyaSeat extends Equatable {
   final DateTime? partnerCollectionOn;
   final int paidRounds;
   final int partnerPaidRounds;
+  /// Date the latest payment was recorded. Empty for marks made before this.
+  final DateTime? paidOn;
+  final DateTime? partnerPaidOn;
+  final int collectedRounds;
+  final int partnerCollectedRounds;
+  final DateTime? collectedOn;
+  final DateTime? partnerCollectedOn;
 
   const GameyaSeat({
     required this.name,
@@ -22,7 +29,49 @@ class GameyaSeat extends Equatable {
     this.partnerCollectionOn,
     this.paidRounds = 0,
     this.partnerPaidRounds = 0,
+    this.paidOn,
+    this.partnerPaidOn,
+    this.collectedRounds = 0,
+    this.partnerCollectedRounds = 0,
+    this.collectedOn,
+    this.partnerCollectedOn,
   });
+
+  GameyaSeat copyWith({
+    int? paidRounds,
+    int? partnerPaidRounds,
+    DateTime? paidOn,
+    DateTime? partnerPaidOn,
+    bool clearPaidOn = false,
+    bool clearPartnerPaidOn = false,
+    int? collectedRounds,
+    int? partnerCollectedRounds,
+    DateTime? collectedOn,
+    DateTime? partnerCollectedOn,
+    bool clearCollectedOn = false,
+    bool clearPartnerCollectedOn = false,
+  }) {
+    return GameyaSeat(
+      name: name,
+      partnerName: partnerName,
+      paymentOn: paymentOn,
+      collectionOn: collectionOn,
+      partnerPaymentOn: partnerPaymentOn,
+      partnerCollectionOn: partnerCollectionOn,
+      paidRounds: paidRounds ?? this.paidRounds,
+      partnerPaidRounds: partnerPaidRounds ?? this.partnerPaidRounds,
+      paidOn: clearPaidOn ? null : (paidOn ?? this.paidOn),
+      partnerPaidOn:
+          clearPartnerPaidOn ? null : (partnerPaidOn ?? this.partnerPaidOn),
+      collectedRounds: collectedRounds ?? this.collectedRounds,
+      partnerCollectedRounds:
+          partnerCollectedRounds ?? this.partnerCollectedRounds,
+      collectedOn: clearCollectedOn ? null : (collectedOn ?? this.collectedOn),
+      partnerCollectedOn: clearPartnerCollectedOn
+          ? null
+          : (partnerCollectedOn ?? this.partnerCollectedOn),
+    );
+  }
 
   bool get isSplit => (partnerName?.trim().isNotEmpty ?? false);
 
@@ -41,6 +90,12 @@ class GameyaSeat extends Equatable {
         partnerCollectionOn,
         paidRounds,
         partnerPaidRounds,
+        paidOn,
+        partnerPaidOn,
+        collectedRounds,
+        partnerCollectedRounds,
+        collectedOn,
+        partnerCollectedOn,
       ];
 }
 
@@ -73,6 +128,8 @@ class PaymentCommitment extends Equatable {
   /// Last person marked paid. -1 when there is nothing to undo.
   final int lastMarkIndex;
   final bool lastMarkPartner;
+  /// True when the last mark recorded a payout, not a payment.
+  final bool lastMarkReceive;
 
   const PaymentCommitment({
     required this.id,
@@ -95,6 +152,7 @@ class PaymentCommitment extends Equatable {
     this.lastIncomeId = '',
     this.lastMarkIndex = -1,
     this.lastMarkPartner = false,
+    this.lastMarkReceive = false,
   });
 
   static String yearMonth(DateTime date) =>
@@ -124,9 +182,22 @@ class PaymentCommitment extends Equatable {
 
   bool seatPaidThisRound(int index, {bool partner = false}) {
     if (index < 0 || index >= seats.length || isFinished) return false;
+    return _paidThrough(index, partner: partner) >= openRound;
+  }
+
+  bool seatCollectedThisRound(int index, {bool partner = false}) {
+    if (index < 0 || index >= seats.length || isFinished) return false;
+    return _collectedThrough(index, partner: partner) >= openRound;
+  }
+
+  int _paidThrough(int index, {required bool partner}) {
     final seat = seats[index];
-    final paid = partner ? seat.partnerPaidRounds : seat.paidRounds;
-    return paid >= openRound;
+    return partner ? seat.partnerPaidRounds : seat.paidRounds;
+  }
+
+  int _collectedThrough(int index, {required bool partner}) {
+    final seat = seats[index];
+    return partner ? seat.partnerCollectedRounds : seat.collectedRounds;
   }
 
   /// Round currently collecting payments. Each person can be marked once.
@@ -134,65 +205,217 @@ class PaymentCommitment extends Equatable {
 
   bool get tracksPeople => isGameya && seats.isNotEmpty;
 
-  PaymentCommitment markPersonPaid(int index, {bool partner = false}) {
+  /// Money sitting in this gameya. Payments add to it; a payout subtracts.
+  /// Closed months stay in the total only when their dates were recorded.
+  double get associationBalance {
+    if (!tracksPeople || monthlyAmount <= 0) return 0;
+    final last = isFinished ? safeTotal : openRound;
+    var total = 0.0;
+    for (var round = 1; round <= last; round++) {
+      final calc = GameyaRound(this, round);
+      for (final slot in calc.slots) {
+        final seat = seats[slot.index];
+        final paidRounds =
+            slot.partner ? seat.partnerPaidRounds : seat.paidRounds;
+        final paidOn = slot.partner ? seat.partnerPaidOn : seat.paidOn;
+        if (slot.pay > 0 && paidRounds >= round) {
+          final legacyOpen = round == openRound && !isFinished;
+          if (paidOn != null || legacyOpen) total += slot.pay;
+        }
+        final collectedRounds = slot.partner
+            ? seat.partnerCollectedRounds
+            : seat.collectedRounds;
+        final collectedOn =
+            slot.partner ? seat.partnerCollectedOn : seat.collectedOn;
+        if (slot.receive > 0 &&
+            collectedOn != null &&
+            collectedRounds >= round) {
+          total -= slot.receive;
+        }
+      }
+    }
+    return total;
+  }
+
+  PaymentCommitment togglePersonPay(
+    int index, {
+    bool partner = false,
+    DateTime? on,
+  }) {
+    if (seatPaidThisRound(index, partner: partner)) {
+      return unmarkPersonPay(index, partner: partner);
+    }
+    return markPersonPaid(index, partner: partner, on: on);
+  }
+
+  PaymentCommitment togglePersonCollect(
+    int index, {
+    bool partner = false,
+    DateTime? on,
+  }) {
+    if (seatCollectedThisRound(index, partner: partner)) {
+      return unmarkPersonCollect(index, partner: partner);
+    }
+    return markPersonCollected(index, partner: partner, on: on);
+  }
+
+  PaymentCommitment markPersonPaid(
+    int index, {
+    bool partner = false,
+    DateTime? on,
+  }) {
     if (!tracksPeople || isFinished) return this;
     if (index < 0 || index >= seats.length) return this;
     final seat = seats[index];
     if (partner && !seat.isSplit) return this;
-    if (seatPaidThisRound(index, partner: partner)) return this;
     final round = openRound;
-    final updated = GameyaSeat(
-      name: seat.name,
-      partnerName: seat.partnerName,
-      paymentOn: seat.paymentOn,
-      collectionOn: seat.collectionOn,
-      partnerPaymentOn: seat.partnerPaymentOn,
-      partnerCollectionOn: seat.partnerCollectionOn,
-      paidRounds: partner ? seat.paidRounds : round,
-      partnerPaidRounds: partner ? round : seat.partnerPaidRounds,
-    );
-    final nextSeats = [...seats]..[index] = updated;
-    final roundDone = nextSeats.every((candidate) {
-      final primaryDone = candidate.paidRounds >= round;
-      final partnerDone =
-          !candidate.isSplit || candidate.partnerPaidRounds >= round;
-      return primaryDone && partnerDone;
-    });
-    return copyWith(
-      seats: nextSeats,
-      paidCount: roundDone ? safePaid + 1 : paidCount,
-      lastPaidYm: yearMonth(DateTime.now()),
-      lastMarkIndex: index,
-      lastMarkPartner: partner,
+    final due = GameyaRound(this, round).payOf(index, partner: partner);
+    if (due <= 0 || seatPaidThisRound(index, partner: partner)) return this;
+    final when = _dateOnly(on ?? DateTime.now());
+    final updated = partner
+        ? seat.copyWith(partnerPaidRounds: round, partnerPaidOn: when)
+        : seat.copyWith(paidRounds: round, paidOn: when);
+    return _withSeat(
+      index,
+      updated,
+      round: round,
+      partner: partner,
+      receive: false,
     );
   }
 
-  PaymentCommitment undoLastPerson() {
-    if (lastMarkIndex < 0 || lastMarkIndex >= seats.length) return this;
-    final seat = seats[lastMarkIndex];
-    final paid = lastMarkPartner ? seat.partnerPaidRounds : seat.paidRounds;
+  PaymentCommitment unmarkPersonPay(int index, {bool partner = false}) {
+    if (!tracksPeople) return this;
+    if (index < 0 || index >= seats.length) return this;
+    final paid = _paidThrough(index, partner: partner);
     if (paid <= 0) return this;
-    final closedRound = paidCount >= paid;
-    final updated = GameyaSeat(
-      name: seat.name,
-      partnerName: seat.partnerName,
-      paymentOn: seat.paymentOn,
-      collectionOn: seat.collectionOn,
-      partnerPaymentOn: seat.partnerPaymentOn,
-      partnerCollectionOn: seat.partnerCollectionOn,
-      paidRounds: lastMarkPartner ? seat.paidRounds : paid - 1,
-      partnerPaidRounds: lastMarkPartner ? paid - 1 : seat.partnerPaidRounds,
+    final seat = seats[index];
+    final nextPaid = paid - 1;
+    final updated = partner
+        ? seat.copyWith(
+            partnerPaidRounds: nextPaid,
+            clearPartnerPaidOn: nextPaid <= 0,
+          )
+        : seat.copyWith(
+            paidRounds: nextPaid,
+            clearPaidOn: nextPaid <= 0,
+          );
+    return _withoutSeat(index, updated, removedRound: paid);
+  }
+
+  PaymentCommitment markPersonCollected(
+    int index, {
+    bool partner = false,
+    DateTime? on,
+  }) {
+    if (!tracksPeople || isFinished) return this;
+    if (index < 0 || index >= seats.length) return this;
+    final seat = seats[index];
+    if (partner && !seat.isSplit) return this;
+    final round = openRound;
+    final share = GameyaRound(this, round).receiveOf(index, partner: partner);
+    if (share <= 0 || seatCollectedThisRound(index, partner: partner)) {
+      return this;
+    }
+    final when = _dateOnly(on ?? DateTime.now());
+    final updated = partner
+        ? seat.copyWith(
+            partnerCollectedRounds: round,
+            partnerCollectedOn: when,
+          )
+        : seat.copyWith(collectedRounds: round, collectedOn: when);
+    return _withSeat(
+      index,
+      updated,
+      round: round,
+      partner: partner,
+      receive: true,
     );
-    final nextSeats = [...seats]..[lastMarkIndex] = updated;
+  }
+
+  PaymentCommitment unmarkPersonCollect(int index, {bool partner = false}) {
+    if (!tracksPeople) return this;
+    if (index < 0 || index >= seats.length) return this;
+    final collected = _collectedThrough(index, partner: partner);
+    if (collected <= 0) return this;
+    final seat = seats[index];
+    final next = collected - 1;
+    final updated = partner
+        ? seat.copyWith(
+            partnerCollectedRounds: next,
+            clearPartnerCollectedOn: next <= 0,
+          )
+        : seat.copyWith(
+            collectedRounds: next,
+            clearCollectedOn: next <= 0,
+          );
+    return _withoutSeat(index, updated, removedRound: collected);
+  }
+
+  PaymentCommitment _withSeat(
+    int index,
+    GameyaSeat updated, {
+    required int round,
+    required bool partner,
+    required bool receive,
+  }) {
+    final nextSeats = [...seats]..[index] = updated;
+    final marked = copyWith(
+      seats: nextSeats,
+      lastPaidYm: yearMonth(DateTime.now()),
+      lastMarkIndex: index,
+      lastMarkPartner: partner,
+      lastMarkReceive: receive,
+    );
+    if (!marked._roundSettled(round)) return marked;
+    return marked.copyWith(paidCount: safePaid + 1);
+  }
+
+  PaymentCommitment _withoutSeat(
+    int index,
+    GameyaSeat updated, {
+    required int removedRound,
+  }) {
+    final closedRound = paidCount >= removedRound;
+    final nextSeats = [...seats]..[index] = updated;
+    final clearUndo = lastMarkIndex == index;
     return copyWith(
       seats: nextSeats,
       paidCount: closedRound
           ? (paidCount - 1).clamp(0, safeTotal).toInt()
           : paidCount,
       lastPaidYm: '',
-      lastMarkIndex: -1,
-      lastMarkPartner: false,
+      lastMarkIndex: clearUndo ? -1 : lastMarkIndex,
+      lastMarkPartner: clearUndo ? false : lastMarkPartner,
+      lastMarkReceive: clearUndo ? false : lastMarkReceive,
     );
+  }
+
+  bool _roundSettled(int round) {
+    final calc = GameyaRound(this, round);
+    if (calc.slots.isEmpty) return false;
+    for (final slot in calc.slots) {
+      if (slot.pay > 0 &&
+          _paidThrough(slot.index, partner: slot.partner) < round) {
+        return false;
+      }
+      if (slot.receive > 0 &&
+          _collectedThrough(slot.index, partner: slot.partner) < round) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  static DateTime _dateOnly(DateTime date) =>
+      DateTime(date.year, date.month, date.day);
+
+  PaymentCommitment undoLastPerson() {
+    if (lastMarkIndex < 0 || lastMarkIndex >= seats.length) return this;
+    if (lastMarkReceive) {
+      return unmarkPersonCollect(lastMarkIndex, partner: lastMarkPartner);
+    }
+    return unmarkPersonPay(lastMarkIndex, partner: lastMarkPartner);
   }
 
   bool paidThisMonth([DateTime? now]) =>
@@ -259,6 +482,7 @@ class PaymentCommitment extends Equatable {
     String? lastIncomeId,
     int? lastMarkIndex,
     bool? lastMarkPartner,
+    bool? lastMarkReceive,
   }) {
     return PaymentCommitment(
       id: id ?? this.id,
@@ -281,6 +505,7 @@ class PaymentCommitment extends Equatable {
       lastIncomeId: lastIncomeId ?? this.lastIncomeId,
       lastMarkIndex: lastMarkIndex ?? this.lastMarkIndex,
       lastMarkPartner: lastMarkPartner ?? this.lastMarkPartner,
+      lastMarkReceive: lastMarkReceive ?? this.lastMarkReceive,
     );
   }
 
@@ -336,5 +561,164 @@ class PaymentCommitment extends Equatable {
         lastIncomeId,
         lastMarkIndex,
         lastMarkPartner,
+        lastMarkReceive,
       ];
+}
+
+/// One person on one turn, for a single collection month.
+class GameyaSlot {
+  final int index;
+  final bool partner;
+  final String name;
+  final double pay;
+  final double receive;
+
+  const GameyaSlot({
+    required this.index,
+    required this.partner,
+    required this.name,
+    required this.pay,
+    required this.receive,
+  });
+}
+
+/// Who pays and who receives when [round] (1-based) is collected.
+///
+/// A receiver does not pay any of their shares that month. When the turn is
+/// shared, each receiver still pays one split share so the pot matches a
+/// single payout, then that pot is divided between them.
+class GameyaRound {
+  GameyaRound(this.item, this.round);
+
+  final PaymentCommitment item;
+  final int round;
+
+  static String norm(String name) =>
+      name.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+  static bool sameName(String a, String b) => norm(a) == norm(b);
+
+  List<GameyaSlot> get slots {
+    final seats = item.seats;
+    if (round < 1 || round > seats.length || item.monthlyAmount <= 0) {
+      return const [];
+    }
+    final receivers = _names(seats[round - 1]);
+    if (receivers.isEmpty) return const [];
+    final shared = receivers.length > 1;
+    final draft = <GameyaSlot>[];
+    for (var i = 0; i < seats.length; i++) {
+      final seat = seats[i];
+      final share = seat.isSplit ? 0.5 : 1.0;
+      draft.add(
+        _draft(
+          index: i,
+          partner: false,
+          name: seat.name,
+          share: share,
+          receivers: receivers,
+          shared: shared,
+          receivingSeat: i == round - 1,
+        ),
+      );
+      if (seat.isSplit) {
+        draft.add(
+          _draft(
+            index: i,
+            partner: true,
+            name: seat.partnerName ?? '',
+            share: share,
+            receivers: receivers,
+            shared: shared,
+            receivingSeat: i == round - 1,
+          ),
+        );
+      }
+    }
+    final pot = draft.fold<double>(0, (sum, slot) => sum + slot.pay);
+    final each = pot / receivers.length;
+    return [
+      for (final slot in draft)
+        GameyaSlot(
+          index: slot.index,
+          partner: slot.partner,
+          name: slot.name,
+          pay: slot.pay,
+          receive: slot.index == round - 1 ? each : 0,
+        ),
+    ];
+  }
+
+  double payOf(int index, {required bool partner}) {
+    for (final slot in slots) {
+      if (slot.index == index && slot.partner == partner) return slot.pay;
+    }
+    return 0;
+  }
+
+  double receiveOf(int index, {required bool partner}) {
+    for (final slot in slots) {
+      if (slot.index == index && slot.partner == partner) return slot.receive;
+    }
+    return 0;
+  }
+
+  int get payersDue => slots.where((slot) => slot.pay > 0).length;
+
+  int paidCountFor(PaymentCommitment source) {
+    var paid = 0;
+    for (final slot in slots) {
+      if (slot.pay <= 0) continue;
+      if (source.seatPaidThisRound(slot.index, partner: slot.partner) ||
+          _paid(source, slot) >= round) {
+        paid++;
+      }
+    }
+    return paid;
+  }
+
+  int _paid(PaymentCommitment source, GameyaSlot slot) {
+    if (slot.index < 0 || slot.index >= source.seats.length) return 0;
+    final seat = source.seats[slot.index];
+    return slot.partner ? seat.partnerPaidRounds : seat.paidRounds;
+  }
+
+  List<String> _names(GameyaSeat seat) {
+    final names = <String>[];
+    final primary = norm(seat.name);
+    if (primary.isNotEmpty) names.add(primary);
+    if (seat.isSplit) {
+      final partner = norm(seat.partnerName ?? '');
+      if (partner.isNotEmpty && !names.contains(partner)) names.add(partner);
+    }
+    return names;
+  }
+
+  GameyaSlot _draft({
+    required int index,
+    required bool partner,
+    required String name,
+    required double share,
+    required List<String> receivers,
+    required bool shared,
+    required bool receivingSeat,
+  }) {
+    final key = norm(name);
+    final isReceiver = key.isNotEmpty && receivers.contains(key);
+    var pay = 0.0;
+    if (isReceiver) {
+      if (receivingSeat && shared) {
+        pay = item.monthlyAmount / receivers.length;
+      }
+    } else if (key.isNotEmpty) {
+      pay = item.monthlyAmount * share;
+    }
+    return GameyaSlot(
+      index: index,
+      partner: partner,
+      name: name,
+      pay: pay,
+      receive: 0,
+    );
+  }
 }

@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-enum ScheduledNotificationKind { billReminder, dailyDigest, push }
+enum ScheduledNotificationKind { billReminder, dailyDigest, weeklyReport, push }
 
 class ScheduledNotificationItem extends Equatable {
   final ScheduledNotificationKind kind;

@@ -51,6 +51,12 @@ class CommitmentStore {
                 'partner_collection_on': _dateOut(seat.partnerCollectionOn),
                 'paid_rounds': seat.paidRounds,
                 'partner_paid_rounds': seat.partnerPaidRounds,
+                'paid_on': _dateOut(seat.paidOn),
+                'partner_paid_on': _dateOut(seat.partnerPaidOn),
+                'collected_rounds': seat.collectedRounds,
+                'partner_collected_rounds': seat.partnerCollectedRounds,
+                'collected_on': _dateOut(seat.collectedOn),
+                'partner_collected_on': _dateOut(seat.partnerCollectedOn),
               },
             )
             .toList(),
@@ -65,6 +71,7 @@ class CommitmentStore {
         'last_income_id': item.lastIncomeId,
         'last_mark_index': item.lastMarkIndex,
         'last_mark_partner': item.lastMarkPartner,
+        'last_mark_receive': item.lastMarkReceive,
       };
 
   List<GameyaSeat> _seats(Map<String, dynamic> map) {
@@ -92,6 +99,13 @@ class CommitmentStore {
       partnerCollectionOn: _dateIn(map['partner_collection_on']),
       paidRounds: (map['paid_rounds'] as num?)?.toInt() ?? 0,
       partnerPaidRounds: (map['partner_paid_rounds'] as num?)?.toInt() ?? 0,
+      paidOn: _dateIn(map['paid_on']),
+      partnerPaidOn: _dateIn(map['partner_paid_on']),
+      collectedRounds: (map['collected_rounds'] as num?)?.toInt() ?? 0,
+      partnerCollectedRounds:
+          (map['partner_collected_rounds'] as num?)?.toInt() ?? 0,
+      collectedOn: _dateIn(map['collected_on']),
+      partnerCollectedOn: _dateIn(map['partner_collected_on']),
     );
   }
 
@@ -155,6 +169,7 @@ class CommitmentStore {
       lastIncomeId: map['last_income_id']?.toString() ?? '',
       lastMarkIndex: (map['last_mark_index'] as num?)?.toInt() ?? -1,
       lastMarkPartner: map['last_mark_partner'] == true,
+      lastMarkReceive: map['last_mark_receive'] == true,
     );
   }
 }

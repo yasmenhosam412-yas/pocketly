@@ -265,13 +265,13 @@
   "recurringTransactionsDeleted": "Recurring transaction deleted",
   "recurringTransactionsDeleteConfirmTitle": "Delete this recurring transaction?",
   "commitmentsTitle": "Gameyas & installments",
-  "commitmentsSubtitle": "Track gameyas and installments. Each payment is saved in Expenses and taken from a balance source. On your turn, the pot is added to Income.",
+  "commitmentsSubtitle": "Track a gameya or an installment. Gameya money stays in its own balance: payments add to it, and the payout is deducted when that turn is collected. It is not mixed with the rest of your balance.",
   "commitmentsGameyas": "Gameyas",
   "commitmentsInstallments": "Installments",
   "commitmentsAddGameya": "Add gameya",
   "commitmentsAddInstallment": "Add installment",
   "commitmentsEditTitle": "Edit",
-  "commitmentsGameyaHint": "A gameya: everyone pays the same amount each month, and one person receives the full pot on their turn.",
+  "commitmentsGameyaHint": "Each month people pay the share. Whoever is receiving does not pay their shares that month. If two people share the turn, the pot is split and each pays half a share so it matches one full payout.",
   "commitmentsInstallmentHint": "An installment plan: a fixed monthly payment until the total is paid off.",
   "commitmentsNameLabel": "Name",
   "commitmentsGameyaNameHint": "e.g. Work gameya",
@@ -282,7 +282,7 @@
   "commitmentsMyTurn": "Your turn (which month)",
   "commitmentsMyTurnHint": "1 = first month",
   "commitmentsMembersTitle": "People, in turn order",
-  "commitmentsMembersHint": "The first name receives the pot in month one. Mark your own name with “Me”.",
+  "commitmentsMembersHint": "The first name receives the pot in month one. Repeat a name for a second share. Add a partner to split a turn. Mark yourself with “Me”.",
   "commitmentsMemberHint": "Name",
   "commitmentsMemberMe": "Me",
   "commitmentsAddMember": "Add a person",
@@ -358,6 +358,49 @@
   "commitmentsPaidThisMonth": "Paid this month",
   "commitmentsFinished": "Finished",
   "commitmentsUndo": "Undo",
+  "commitmentsRoundStatus": "Round {round} · {paid} of {total} paid",
+  "@commitmentsRoundStatus": {
+    "placeholders": {
+      "round": {"type": "int"},
+      "paid": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "commitmentsPotBalance": "Gameya balance {amount}",
+  "@commitmentsPotBalance": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "commitmentsPayer": "Payer",
+  "commitmentsPays": "Pays {amount}",
+  "@commitmentsPays": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "commitmentsReceives": "Receives {amount}",
+  "@commitmentsReceives": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "commitmentsSkippedPay": "Does not pay this round",
+  "commitmentsCollectAction": "Collect",
+  "commitmentsCollectedDone": "Collected",
+  "commitmentsPotRecorded": "Saved in the gameya balance",
+  "commitmentsPaidOn": "Paid {date}",
+  "@commitmentsPaidOn": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "commitmentsCollectedOn": "Collected {date}",
+  "@commitmentsCollectedOn": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
   "commitmentsDeleteTitle": "Remove this?",
   "commitmentsCategoryHint": "Same categories as Expenses, so this payment shows up there.",
   "commitmentsPayFromHint": "Same wallets as Expenses. This month’s payment is saved there and taken from this source.",
@@ -1698,6 +1741,31 @@
   "enable": "Enable",
   "monthlyReportTitle": "Monthly report",
   "monthlyReportShort": "Report",
+  "weeklyReportTitle": "Weekly report",
+  "weeklyReportSpent": "Spent this week",
+  "weeklyReportCompared": "Week before: {amount} ({change})",
+  "@weeklyReportCompared": {
+    "placeholders": {
+      "amount": {"type": "String"},
+      "change": {"type": "String"}
+    }
+  },
+  "weeklyReportByDay": "Day by day",
+  "weeklyReportEmpty": "Nothing was spent this week.",
+  "weeklyReportNotificationTitle": "Your week of spending",
+  "weeklyReportNotificationBody": "You spent {amount} last week. Open Pockio to see the breakdown.",
+  "@weeklyReportNotificationBody": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "weeklyReportNotificationEmpty": "No spending last week. Open your weekly report.",
+  "notificationsScheduledWeeklySubtitle": "Next weekly report · {when}",
+  "@notificationsScheduledWeeklySubtitle": {
+    "placeholders": {
+      "when": {"type": "String"}
+    }
+  },
   "monthlyReportVsLastMonth": "Compared to last month",
   "monthlyReportBudgetTitle": "Budget vs actual",
   "monthlyReportNoBudgets": "No budgets set for this month. Add limits on the Expenses tab to track spending here.",
@@ -1816,7 +1884,7 @@
   "savingsGoal": "Savings Goal",
   "dailyLimit": "Daily Budget",
   "budgetExceeded": "You've exceeded your daily budget",
-  "budgetRemaining": "Remaining from your daily budget",
+  "budgetRemaining": "{amount} remaining",
   "editBudget": "Edit Budget",
   "enterBudget": "Enter daily budget",
   "invalidBudget": "Enter a valid amount greater than zero",
@@ -1872,7 +1940,71 @@
    "dailyExpensesSummaryTitle": "Today's Expenses Summary",
   "dailyExpensesTotalLabel": "Total Spent Today",
   "dailyExpensesRecordedMessage": "Your total recorded expenses for today.",
-  "dailyExpensesEmptyMessage": "You haven't recorded any expenses today yet."
-
-  
+  "dailyExpensesEmptyMessage": "You haven't recorded any expenses today yet.",
+  "dailyCheckInTitle": "Log today",
+  "dailyCheckInSubtitle": "An expense, an income, or a quiet day. Both count.",
+  "dailyCheckInExpense": "Expense",
+  "dailyCheckInIncome": "Income",
+  "dailyCheckInQuiet": "Nothing today",
+  "dailyCheckInLater": "Later",
+  "dailyCheckInQuietSaved": "Saved. Today is a quiet day.",
+  "smsImportNudgeTitle": "Bank messages",
+  "smsImportNudgeBody": "You have {count} bank messages that can be logged.",
+  "@smsImportNudgeBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smsImportNudgeBanner": "{count} bank messages are still not logged",
+  "@smsImportNudgeBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smsImportNudgeAction": "Review",
+  "smsImportDiscoverTitle": "Log spending from your bank messages",
+  "smsImportDiscoverAction": "Try it",
+  "inviteFriendTitle": "Invite someone you spend with",
+  "inviteFriendReason": "A shared ledger only works when both of you are on the app. The message tells them to download it and send you their username, so you can see who paid what.",
+  "inviteFriendAction": "Send invite",
+  "inviteFriendCopied": "Message copied. Send it from anywhere.",
+  "inviteFriendMissing": "Not on the app yet? Send an invite. They make an account, send you their username, then you add them here.",
+  "inviteFriendShareBody": "I'm {username} on Pockio. If we spend together, download it and send me your username so we can see who paid.\n{link}",
+  "@inviteFriendShareBody": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteFriendShareBodyNoName": "If we spend together, download Pockio and send me your username so we can see who paid.\n{link}",
+  "@inviteFriendShareBodyNoName": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "appBenefitImportTitle": "From a bank message",
+  "appBenefitImportBody": "Log spending without typing.",
+  "appBenefitWeekTitle": "This week's spending",
+  "appBenefitWeekBody": "See where the money went.",
+  "appBenefitRecurringTitle": "Fixed bills",
+  "appBenefitRecurringBody": "Rent and subscriptions log themselves.",
+  "appBenefitStatsTitle": "A clear picture",
+  "appBenefitStatsBody": "Income and spending, in one place.",
+  "moreAppsTitle": "More apps",
+  "moreAppsSubtitle": "Tap a picture to open its download page.",
+  "moreAppsHide": "Hide",
+  "moreAppsDownload": "Download",
+  "moreAppsRawiBody": "Podcasts and audio stories in one place.",
+  "moreAppsReminderyBody": "Reminders and tasks so nothing gets missed.",
+  "moreAppsPlayoBody": "Short games with friends, or against the AI."
 }

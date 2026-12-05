@@ -5,7 +5,9 @@ import 'package:imrpo/core/services/app_lock_service.dart';
 import 'package:imrpo/core/services/association_context.dart';
 import 'package:imrpo/core/services/bill_reminder_bootstrap.dart';
 import 'package:imrpo/core/services/currency_preferences.dart';
+import 'package:imrpo/core/services/daily_check_in_store.dart';
 import 'package:imrpo/core/services/daily_digest_bootstrap.dart';
+import 'package:imrpo/core/services/sms_import_nudge_service.dart';
 import 'package:imrpo/core/services/expense_shortcuts_store.dart';
 import 'package:imrpo/core/services/firebase_notification_service.dart';
 import 'package:imrpo/core/services/notification_inbox_store.dart';
@@ -23,6 +25,7 @@ import 'package:imrpo/core/services/share_text_import_bridge.dart';
 import 'package:imrpo/core/services/sms_imported_registry.dart';
 import 'package:imrpo/core/services/theme_preferences.dart';
 import 'package:imrpo/core/services/wallet_currency_store.dart';
+import 'package:imrpo/core/services/weekly_report_notification_service.dart';
 import 'package:imrpo/core/utils/locale_date_format.dart';
 import 'package:imrpo/features/recurring_transactions/data/recurring_transaction_post_service.dart';
 
@@ -44,6 +47,7 @@ Future<void> runDeferredAppStartup() async {
 
   await Future.wait([
     getIt<CurrencyPreferences>().load(),
+    getIt<DailyCheckInStore>().load(),
     getIt<ExpenseShortcutsStore>().load(),
     getIt<PaymentMethodsStore>().load(),
     getIt<WalletCurrencyStore>().load(),
@@ -57,6 +61,7 @@ Future<void> runDeferredAppStartup() async {
 
   if (!SupabaseAuthHelper.isSignedIn) {
     await bootstrapDailyDigest();
+    await WeeklyReportNotificationService.instance.reschedule();
     return;
   }
 
@@ -73,5 +78,8 @@ Future<void> runDeferredAppStartup() async {
     await getIt<OfflineTransactionSyncService>().flushIfOnline();
     await getIt<NotificationInboxSyncService>().syncDelivered();
     await bootstrapDailyDigest();
+    await WeeklyReportNotificationService.instance.reschedule();
   }
+
+  unawaited(getIt<SmsImportNudgeService>().refresh());
 }

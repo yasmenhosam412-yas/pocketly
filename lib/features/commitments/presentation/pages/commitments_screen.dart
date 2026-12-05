@@ -1,12 +1,13 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 import 'package:imrpo/core/helpers/supabase_auth_helper.dart';
 import 'package:imrpo/core/l10n/l10n_entity_strings.dart';
 import 'package:imrpo/core/services/home_date_filter.dart';
 import 'package:imrpo/core/services/service_locator.dart';
 import 'package:imrpo/core/theme/app_decorations.dart';
+import 'package:imrpo/core/theme/color_contrast.dart';
 import 'package:imrpo/core/utils/app_colors.dart';
+import 'package:imrpo/core/utils/app_date_picker.dart';
 import 'package:imrpo/core/utils/money_format.dart';
 import 'package:imrpo/core/widgets/app_toast.dart';
 import 'package:imrpo/core/widgets/tab_centered_scroll.dart';
@@ -82,112 +83,64 @@ class _CommitmentsScreenState extends State<CommitmentsScreen>
         });
 
   double get _dueThisMonth {
-    return _visible
-        .where(_userStillOwes)
-        .fold(0.0, (sum, item) => sum + item.monthlyAmount);
-  }
-
-  bool _userStillOwes(PaymentCommitment item) {
-    if (!item.tracksPeople) return item.canMarkPaid();
-    final index = item.myTurn - 1;
-    if (item.isFinished || index < 0 || index >= item.seats.length) {
-      return false;
+    var total = 0.0;
+    for (final item in _visible) {
+      if (!item.tracksPeople) {
+        if (item.canMarkPaid()) total += item.monthlyAmount;
+        continue;
+      }
+      if (item.isFinished || item.seats.isEmpty) continue;
+      final meIndex = item.myTurn - 1;
+      if (meIndex < 0 || meIndex >= item.seats.length) continue;
+      final me = item.seats[meIndex].name;
+      final round = GameyaRound(item, item.openRound);
+      for (final slot in round.slots) {
+        if (slot.pay <= 0 || !GameyaRound.sameName(slot.name, me)) continue;
+        if (item.seatPaidThisRound(slot.index, partner: slot.partner)) continue;
+        total += slot.pay;
+      }
     }
-    return !item.seatPaidThisRound(index);
+    return total;
   }
 
-  Future<void> _markPerson(
+  Future<void> _togglePay(
     PaymentCommitment item,
     int index, {
     bool partner = false,
   }) async {
-    if (_posting || item.seatPaidThisRound(index, partner: partner)) return;
+    if (_posting || item.isFinished) return;
     final l10n = AppLocalizations.of(context)!;
-    final isMine = !partner && index == item.myTurn - 1;
-    CommitmentPaymentDraft? draft;
-    var expenseId = item.lastExpenseId;
-    var incomeId = item.lastIncomeId;
-    var unlinked = false;
-    if (isMine) {
-      draft = await showModalBottomSheet<CommitmentPaymentDraft>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        backgroundColor: AppColors.card,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        builder: (sheetContext) => AnimatedPadding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
-          ),
-          duration: const Duration(milliseconds: 150),
-          curve: Curves.easeOut,
-          child: MarkCommitmentPaidSheet(item: item),
-        ),
-      );
-      if (draft == null || !mounted) return;
-      setState(() => _posting = true);
-      final usedExpenses = _items
-          .map((e) => e.lastExpenseId)
-          .where((id) => id.isNotEmpty)
-          .toSet();
-      final usedIncomes = _items
-          .map((e) => e.lastIncomeId)
-          .where((id) => id.isNotEmpty)
-          .toSet();
-      final recordPayout =
-          item.openRound == item.myTurn.clamp(1, item.safeTotal);
-      final posted = await _ledger.post(
-        expenseTitle: l10n.commitmentsExpenseTitle(
-          item.title,
-          item.openRound,
-          item.safeTotal,
-        ),
-        category: draft.category,
-        amount: item.monthlyAmount,
-        payFrom: draft.payFrom,
-        date: DateTime.now(),
-        usedExpenseIds: usedExpenses,
-        incomeTitle: recordPayout ? l10n.commitmentsIncomeTitle(item.title) : null,
-        payout: item.payout,
-        receiveInto: draft.receiveInto,
-        usedIncomeIds: usedIncomes,
-      );
-      if (!mounted) return;
-      unlinked = posted.error == CommitmentLedger.missingLink;
-      if (!posted.ok && !unlinked) {
-        setState(() => _posting = false);
-        final message = posted.error == CommitmentLedger.rolledBack
-            ? l10n.errorGeneric
-            : localizeApiError(l10n, posted.error ?? '');
-        AppToast.error(context, message);
-        return;
-      }
-      expenseId = posted.expenseId;
-      incomeId = posted.incomeId;
-      if (unlinked) {
-        AppToast.error(context, l10n.commitmentsLedgerMissing);
-      }
-    } else {
-      setState(() => _posting = true);
-    }
-
-    final marked = item.markPersonPaid(index, partner: partner).copyWith(
-      lastExpenseId: expenseId,
-      lastIncomeId: incomeId,
-      payFrom: draft?.payFrom,
-      expenseCategory: draft?.category,
-      receiveInto: draft?.receiveInto,
+    setState(() => _posting = true);
+    final marked = item.togglePersonPay(
+      index,
+      partner: partner,
+      on: DateTime.now(),
     );
     final next = _items.map((e) => e.id == item.id ? marked : e).toList();
     await _persist(next);
     if (!mounted) return;
     setState(() => _posting = false);
-    if (isMine) _refreshTabs();
-    if (isMine && !unlinked) {
-      AppToast.success(context, l10n.commitmentsPosted);
-    }
+    AppToast.success(context, l10n.commitmentsPotRecorded);
+  }
+
+  Future<void> _toggleCollect(
+    PaymentCommitment item,
+    int index, {
+    bool partner = false,
+  }) async {
+    if (_posting || item.isFinished) return;
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _posting = true);
+    final marked = item.togglePersonCollect(
+      index,
+      partner: partner,
+      on: DateTime.now(),
+    );
+    final next = _items.map((e) => e.id == item.id ? marked : e).toList();
+    await _persist(next);
+    if (!mounted) return;
+    setState(() => _posting = false);
+    AppToast.success(context, l10n.commitmentsPotRecorded);
   }
 
   Future<void> _openEditor({PaymentCommitment? item}) async {
@@ -309,10 +262,7 @@ class _CommitmentsScreenState extends State<CommitmentsScreen>
   Future<void> _undo(PaymentCommitment item) async {
     if (_posting) return;
     final legacyMonth = item.tracksPeople && item.lastMarkIndex < 0;
-    final undoingMine = item.tracksPeople &&
-        !item.lastMarkPartner &&
-        item.lastMarkIndex == item.myTurn - 1;
-    final removeLedger = !item.tracksPeople || undoingMine || legacyMonth;
+    final removeLedger = !item.tracksPeople || legacyMonth;
     setState(() => _posting = true);
     if (removeLedger &&
         (item.lastExpenseId.isNotEmpty || item.lastIncomeId.isNotEmpty)) {
@@ -419,12 +369,26 @@ class _CommitmentsScreenState extends State<CommitmentsScreen>
         heroTag: 'fab-commitments',
         onPressed: () => _openEditor(),
         backgroundColor: accent,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add_rounded),
+        foregroundColor: ColorContrast.onColor(accent),
+        elevation: 3,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: ColorContrast.isLight(accent)
+                ? AppColors.primaryInk
+                : Colors.transparent,
+            width: 1.4,
+          ),
+        ),
+        icon: Icon(Icons.add_rounded, color: ColorContrast.onColor(accent)),
         label: Text(
           _filter == CommitmentKind.gameya
               ? l10n.commitmentsAddGameya
               : l10n.commitmentsAddInstallment,
+          style: TextStyle(
+            color: ColorContrast.onColor(accent),
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       body: _loading
@@ -504,11 +468,19 @@ class _CommitmentsScreenState extends State<CommitmentsScreen>
                             ? () => _markPaid(item)
                             : null,
                         onMarkPerson: item.tracksPeople && !_posting
-                            ? (index, {bool partner = false}) => _markPerson(
+                            ? (index, {bool partner = false}) => _togglePay(
                                 item,
                                 index,
                                 partner: partner,
                               )
+                            : null,
+                        onMarkCollect: item.tracksPeople && !_posting
+                            ? (index, {bool partner = false}) =>
+                                _toggleCollect(
+                                  item,
+                                  index,
+                                  partner: partner,
+                                )
                             : null,
                         onUndo: item.tracksPeople
                             ? (item.lastMarkIndex >= 0 || item.paidThisMonth()
@@ -613,6 +585,7 @@ class _CommitmentCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onMarkPaid;
   final void Function(int index, {bool partner})? onMarkPerson;
+  final void Function(int index, {bool partner})? onMarkCollect;
   final VoidCallback? onUndo;
   final VoidCallback onDelete;
 
@@ -621,6 +594,7 @@ class _CommitmentCard extends StatelessWidget {
     required this.onTap,
     required this.onMarkPaid,
     required this.onMarkPerson,
+    required this.onMarkCollect,
     required this.onUndo,
     required this.onDelete,
   });
@@ -729,12 +703,17 @@ class _CommitmentCard extends StatelessWidget {
       ),
       const SizedBox(height: 6),
       Text(
-        l10n.commitmentsProgress(
-          item.safePaid,
-          item.safeTotal,
-          Money.format(item.remainingMoney),
-        ),
+        _roundProgress(l10n),
         style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+      ),
+      const SizedBox(height: 2),
+      Text(
+        l10n.commitmentsPotBalance(Money.format(item.associationBalance)),
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w800,
+          color: AppColors.primaryInk,
+        ),
       ),
       if (status != null) ...[
         const SizedBox(height: 2),
@@ -749,7 +728,11 @@ class _CommitmentCard extends StatelessWidget {
       ],
       if (item.seats.isNotEmpty) ...[
         const SizedBox(height: 6),
-        _MemberTurns(item: item, onMarkPerson: onMarkPerson),
+        _MemberTurns(
+          item: item,
+          onMarkPerson: onMarkPerson,
+          onMarkCollect: onMarkCollect,
+        ),
       ],
       if (item.notes.isNotEmpty) ...[
         const SizedBox(height: 4),
@@ -909,6 +892,19 @@ class _CommitmentCard extends StatelessWidget {
     ];
   }
 
+  String _roundProgress(AppLocalizations l10n) {
+    if (!item.tracksPeople) {
+      return l10n.commitmentsProgress(
+        item.safePaid,
+        item.safeTotal,
+        Money.format(item.remainingMoney),
+      );
+    }
+    final round = GameyaRound(item, item.openRound);
+    final paid = item.isFinished ? round.payersDue : round.paidCountFor(item);
+    return l10n.commitmentsRoundStatus(item.openRound, paid, round.payersDue);
+  }
+
   String? _gameyaStatus(AppLocalizations l10n) {
     if (item.isFinished) return null;
     if (item.isMyTurnNow()) {
@@ -925,9 +921,7 @@ class _CommitmentCard extends StatelessWidget {
     AppLocalizations l10n,
     PaymentCommitment item,
   ) {
-    String day(DateTime date) => DateFormat.yMMMd(
-      Localizations.localeOf(context).toString(),
-    ).format(date);
+    String day(DateTime date) => AppDatePicker.format(context, date);
     final start = item.startsOn == null
         ? l10n.associationHubDateNotSet
         : day(item.startsOn!);
@@ -958,47 +952,34 @@ class _CommitmentCard extends StatelessWidget {
   }
 }
 
-bool _personPaid(PaymentCommitment item, int index, {bool partner = false}) {
-  if (index < 0 || index >= item.seats.length) return false;
-  final seat = item.seats[index];
-  final paid = partner ? seat.partnerPaidRounds : seat.paidRounds;
-  final target = item.isFinished ? item.safeTotal : item.openRound;
-  return paid >= target;
-}
-
 class _MemberTurns extends StatelessWidget {
   final PaymentCommitment item;
   final void Function(int index, {bool partner})? onMarkPerson;
+  final void Function(int index, {bool partner})? onMarkCollect;
 
-  const _MemberTurns({required this.item, required this.onMarkPerson});
+  const _MemberTurns({
+    required this.item,
+    required this.onMarkPerson,
+    required this.onMarkCollect,
+  });
 
   @override
   Widget build(BuildContext context) {
     final current = item.activeTurn();
     final mine = item.myTurn.clamp(1, item.safeTotal);
+    final open = item.isFinished ? null : GameyaRound(item, item.openRound);
 
     return Column(
       children: [
         for (var index = 0; index < item.seats.length; index++)
           _SeatLine(
-            turn: index + 1,
-            seat: item.seats[index],
+            item: item,
+            index: index,
             isCurrent: !item.isFinished && index + 1 == current,
             isMe: index + 1 == mine,
-            paid: _personPaid(item, index),
-            partnerPaid: item.seats[index].isSplit &&
-                _personPaid(item, index, partner: true),
-            onMarkPaid: onMarkPerson == null ||
-                    item.isFinished ||
-                    item.seatPaidThisRound(index)
-                ? null
-                : () => onMarkPerson!(index),
-            onMarkPartner: onMarkPerson == null ||
-                    item.isFinished ||
-                    !item.seats[index].isSplit ||
-                    item.seatPaidThisRound(index, partner: true)
-                ? null
-                : () => onMarkPerson!(index, partner: true),
+            open: open,
+            onMarkPerson: onMarkPerson,
+            onMarkCollect: onMarkCollect,
           ),
       ],
     );
@@ -1006,96 +987,170 @@ class _MemberTurns extends StatelessWidget {
 }
 
 class _SeatLine extends StatelessWidget {
-  final int turn;
-  final GameyaSeat seat;
+  final PaymentCommitment item;
+  final int index;
   final bool isCurrent;
   final bool isMe;
-  final bool paid;
-  final bool partnerPaid;
-  final VoidCallback? onMarkPaid;
-  final VoidCallback? onMarkPartner;
+  final GameyaRound? open;
+  final void Function(int index, {bool partner})? onMarkPerson;
+  final void Function(int index, {bool partner})? onMarkCollect;
 
   const _SeatLine({
-    required this.turn,
-    required this.seat,
+    required this.item,
+    required this.index,
     required this.isCurrent,
     required this.isMe,
-    required this.paid,
-    required this.partnerPaid,
-    required this.onMarkPaid,
-    required this.onMarkPartner,
+    required this.open,
+    required this.onMarkPerson,
+    required this.onMarkCollect,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
-    String day(DateTime date) => DateFormat.MMMd(locale).format(date);
-    String? schedule(DateTime? payment, DateTime? collection) {
-      final parts = <String>[];
-      if (payment != null) parts.add(l10n.associationHubPaysOn(day(payment)));
-      if (collection != null) {
-        parts.add(l10n.associationHubCollectsOn(day(collection)));
-      }
-      if (parts.isEmpty) return null;
-      return parts.join(' · ');
-    }
-
+    final seat = item.seats[index];
+    final preview = GameyaRound(item, index + 1);
     final name = isMe ? '${seat.name} · ${l10n.commitmentsMemberMe}' : seat.name;
 
     return Column(
       children: [
         _PersonRow(
-          turn: '$turn',
+          turn: '${index + 1}',
           name: name,
-          schedule: schedule(seat.paymentOn, seat.collectionOn),
+          detail: _detail(
+            context,
+            l10n,
+            pay: open?.payOf(index, partner: false) ?? 0,
+            openReceive: open?.receiveOf(index, partner: false) ?? 0,
+            previewReceive: preview.receiveOf(index, partner: false),
+            paidOn: seat.paidOn,
+            collectedOn: seat.collectedOn,
+            paid: item.seatPaidThisRound(index),
+            collected: item.seatCollectedThisRound(index),
+            collectionOn: seat.collectionOn,
+          ),
           emphasize: isCurrent,
-          paid: paid,
-          onMark: onMarkPaid,
-          action: l10n.commitmentsPersonPaidAction,
-          done: l10n.commitmentsPersonPaidDone,
+          payLabel: l10n.commitmentsPersonPaidAction,
+          paid: item.seatPaidThisRound(index),
+          onPay: _canAct(open?.payOf(index, partner: false) ?? 0)
+              ? () => onMarkPerson!(index)
+              : null,
+          collectLabel: l10n.commitmentsCollectAction,
+          collected: item.seatCollectedThisRound(index),
+          onCollect: _canAct(open?.receiveOf(index, partner: false) ?? 0)
+              ? () => onMarkCollect!(index)
+              : null,
         ),
         if (seat.isSplit)
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 22),
             child: _PersonRow(
               name: seat.partnerName!.trim(),
-              schedule: schedule(seat.partnerPaymentOn, seat.partnerCollectionOn),
-              paid: partnerPaid,
-              onMark: onMarkPartner,
-              action: l10n.commitmentsPersonPaidAction,
-              done: l10n.commitmentsPersonPaidDone,
+              detail: _detail(
+                context,
+                l10n,
+                pay: open?.payOf(index, partner: true) ?? 0,
+                openReceive: open?.receiveOf(index, partner: true) ?? 0,
+                previewReceive: preview.receiveOf(index, partner: true),
+                paidOn: seat.partnerPaidOn,
+                collectedOn: seat.partnerCollectedOn,
+                paid: item.seatPaidThisRound(index, partner: true),
+                collected: item.seatCollectedThisRound(index, partner: true),
+                collectionOn: seat.partnerCollectionOn,
+              ),
+              payLabel: l10n.commitmentsPersonPaidAction,
+              paid: item.seatPaidThisRound(index, partner: true),
+              onPay: _canAct(open?.payOf(index, partner: true) ?? 0)
+                  ? () => onMarkPerson!(index, partner: true)
+                  : null,
+              collectLabel: l10n.commitmentsCollectAction,
+              collected: item.seatCollectedThisRound(index, partner: true),
+              onCollect: _canAct(open?.receiveOf(index, partner: true) ?? 0)
+                  ? () => onMarkCollect!(index, partner: true)
+                  : null,
             ),
           ),
       ],
     );
+  }
+
+  bool _canAct(double amount) =>
+      !item.isFinished &&
+      amount > 0 &&
+      onMarkPerson != null &&
+      onMarkCollect != null;
+
+  String? _detail(
+    BuildContext context,
+    AppLocalizations l10n, {
+    required double pay,
+    required double openReceive,
+    required double previewReceive,
+    required DateTime? paidOn,
+    required DateTime? collectedOn,
+    required bool paid,
+    required bool collected,
+    required DateTime? collectionOn,
+  }) {
+    final parts = <String>[];
+    if (previewReceive > 0) {
+      parts.add(l10n.commitmentsReceives(Money.format(previewReceive)));
+    }
+    if (open != null && pay > 0) {
+      parts.add(l10n.commitmentsPays(Money.format(pay)));
+    } else if (open != null && pay <= 0 && openReceive <= 0) {
+      parts.add(l10n.commitmentsSkippedPay);
+    }
+    if (paid && paidOn != null) {
+      parts.add(l10n.commitmentsPaidOn(AppDatePicker.format(context, paidOn)));
+    }
+    if (collected && collectedOn != null) {
+      parts.add(
+        l10n.commitmentsCollectedOn(
+          AppDatePicker.format(context, collectedOn),
+        ),
+      );
+    } else if (collectionOn != null && !collected) {
+      parts.add(
+        l10n.associationHubCollectsOn(
+          AppDatePicker.format(context, collectionOn),
+        ),
+      );
+    }
+    if (parts.isEmpty) return null;
+    return parts.join(' · ');
   }
 }
 
 class _PersonRow extends StatelessWidget {
   final String? turn;
   final String name;
-  final String? schedule;
+  final String? detail;
   final bool emphasize;
+  final String payLabel;
   final bool paid;
-  final VoidCallback? onMark;
-  final String action;
-  final String done;
+  final VoidCallback? onPay;
+  final String collectLabel;
+  final bool collected;
+  final VoidCallback? onCollect;
 
   const _PersonRow({
     this.turn,
     required this.name,
-    required this.schedule,
+    required this.detail,
     this.emphasize = false,
+    required this.payLabel,
     required this.paid,
-    required this.onMark,
-    required this.action,
-    required this.done,
+    required this.onPay,
+    required this.collectLabel,
+    required this.collected,
+    required this.onCollect,
   });
 
   @override
   Widget build(BuildContext context) {
     final color = emphasize ? AppColors.primaryInk : AppColors.textColor;
+    final l10n = AppLocalizations.of(context)!;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -1127,10 +1182,10 @@ class _PersonRow extends StatelessWidget {
                     color: color,
                   ),
                 ),
-                if (schedule != null)
+                if (detail != null)
                   Text(
-                    schedule!,
-                    maxLines: 1,
+                    detail!,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11,
@@ -1140,11 +1195,25 @@ class _PersonRow extends StatelessWidget {
               ],
             ),
           ),
-          _PaidMark(
-            paid: paid,
-            onMark: onMark,
-            label: action,
-            doneLabel: done,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (onPay != null)
+                _ToggleMark(
+                  active: paid,
+                  onPressed: onPay,
+                  label: paid ? l10n.commitmentsPersonPaidDone : payLabel,
+                ),
+              if (onCollect != null)
+                _ToggleMark(
+                  active: collected,
+                  onPressed: onCollect,
+                  label: collected
+                      ? l10n.commitmentsCollectedDone
+                      : collectLabel,
+                  receive: true,
+                ),
+            ],
           ),
         ],
       ),
@@ -1152,40 +1221,37 @@ class _PersonRow extends StatelessWidget {
   }
 }
 
-class _PaidMark extends StatelessWidget {
-  final bool paid;
-  final VoidCallback? onMark;
+class _ToggleMark extends StatelessWidget {
+  final bool active;
+  final VoidCallback? onPressed;
   final String label;
-  final String doneLabel;
+  final bool receive;
 
-  const _PaidMark({
-    required this.paid,
-    required this.onMark,
+  const _ToggleMark({
+    required this.active,
+    required this.onPressed,
     required this.label,
-    required this.doneLabel,
+    this.receive = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (paid) {
-      return Text(
-        doneLabel,
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w800,
-          color: AppColors.success,
-        ),
-      );
-    }
+    final color = active
+        ? AppColors.success
+        : (receive ? AppColors.incomeDark : AppColors.primaryInk);
     return TextButton(
-      onPressed: onMark,
+      onPressed: onPressed,
       style: TextButton.styleFrom(
         visualDensity: VisualDensity.compact,
+        foregroundColor: color,
         padding: const EdgeInsets.symmetric(horizontal: 8),
         minimumSize: const Size(0, 32),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      child: Text(label),
+      child: Text(
+        label,
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+      ),
     );
   }
 }

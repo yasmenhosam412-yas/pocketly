@@ -10,6 +10,8 @@ import 'package:imrpo/features/bill_reminders/data/repositories/bill_reminder_re
 import 'package:imrpo/core/services/bill_reminder_debug_log.dart';
 import 'package:imrpo/core/services/bill_reminder_notification_service.dart';
 import 'package:imrpo/core/services/daily_digest_notification_service.dart';
+import 'package:imrpo/core/services/sms_import_nudge_service.dart';
+import 'package:imrpo/core/services/weekly_report_notification_service.dart';
 import 'package:imrpo/core/services/daily_digest_preferences.dart';
 import 'package:imrpo/core/services/association_context.dart';
 import 'package:imrpo/core/services/notification_inbox_sync_service.dart';
@@ -57,6 +59,7 @@ class _BillReminderGateState extends State<BillReminderGate>
       _syncNotifications();
       _syncInbox();
       _postRecurringTransactions();
+      _refreshSmsImport();
     });
   }
 
@@ -111,8 +114,20 @@ class _BillReminderGateState extends State<BillReminderGate>
       await DailyDigestNotificationService.instance.reschedule(
         mode: DailyDigestScheduleMode.repair,
       );
+      await WeeklyReportNotificationService.instance.reschedule();
     } catch (e, st) {
       billReminderLogError('gate: daily digest sync failed', e, st);
+    }
+  }
+
+  Future<void> _refreshSmsImport() async {
+    if (!SupabaseAuthHelper.isSignedIn) return;
+    final lock = getIt<AppLockService>();
+    if (lock.isEnabled && lock.isLocked) return;
+    try {
+      await getIt<SmsImportNudgeService>().refresh();
+    } catch (e, st) {
+      billReminderLogError('gate: sms import nudge failed', e, st);
     }
   }
 

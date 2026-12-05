@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:imrpo/core/l10n/l10n_entity_strings.dart';
+import 'package:imrpo/core/theme/color_contrast.dart';
+import 'package:imrpo/core/utils/app_date_picker.dart';
 import 'package:imrpo/core/services/currency_converter.dart';
 import 'package:imrpo/core/services/currency_preferences.dart';
 import 'package:imrpo/core/services/payment_methods_store.dart';
@@ -259,6 +260,7 @@ class _AddCommitmentSheetState extends State<AddCommitmentSheet> {
               label: '$_dueDay',
               onChanged: (v) => setState(() => _dueDay = v.round()),
             ),
+            if (!_isGameya) ...[
             const SizedBox(height: 8),
             Text(
               l10n.categoryField,
@@ -318,15 +320,6 @@ class _AddCommitmentSheetState extends State<AddCommitmentSheet> {
               onSelected: (src) => setState(() => _payFrom = src),
               accentColor: accent,
             ),
-            if (_isGameya) ...[
-              const SizedBox(height: 16),
-              PaymentMethodChipsSection(
-                label: l10n.commitmentsReceiveInto,
-                hint: l10n.commitmentsReceiveIntoHint,
-                selected: _receiveInto,
-                onSelected: (src) => setState(() => _receiveInto = src),
-                accentColor: accent,
-              ),
             ],
             const SizedBox(height: 16),
             CustomFormField(
@@ -343,14 +336,24 @@ class _AddCommitmentSheetState extends State<AddCommitmentSheet> {
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: accent,
+                  foregroundColor: ColorContrast.onColor(accent),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: ColorContrast.isLight(accent)
+                          ? AppColors.primaryInk
+                          : Colors.transparent,
+                      width: 1.4,
+                    ),
                   ),
                 ),
                 onPressed: _save,
                 child: Text(
                   _isEditing ? l10n.save : l10n.commitmentsSave,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: ColorContrast.onColor(accent),
+                  ),
                 ),
               ),
             ),
@@ -394,11 +397,6 @@ class _AddCommitmentSheetState extends State<AddCommitmentSheet> {
             onMarkMe: () => setState(() => _meIndex = i),
             onRemove: () => _removeMember(i),
             onChanged: () => setState(() {}),
-            onPickPayment: () => _pickSeatDate(
-              _seats[i].paymentOn,
-              (value) => _seats[i].paymentOn = value,
-            ),
-            onClearPayment: () => setState(() => _seats[i].paymentOn = null),
             onPickCollection: () => _pickSeatDate(
               _seats[i].collectionOn,
               (value) => _seats[i].collectionOn = value,
@@ -410,17 +408,10 @@ class _AddCommitmentSheetState extends State<AddCommitmentSheet> {
                 final draft = _seats[i];
                 draft.split = !draft.split;
                 if (draft.split) {
-                  draft.partnerPaymentOn ??= draft.paymentOn;
                   draft.partnerCollectionOn ??= draft.collectionOn;
                 }
               });
             },
-            onPickPartnerPayment: () => _pickSeatDate(
-              _seats[i].partnerPaymentOn,
-              (value) => _seats[i].partnerPaymentOn = value,
-            ),
-            onClearPartnerPayment: () =>
-                setState(() => _seats[i].partnerPaymentOn = null),
             onPickPartnerCollection: () => _pickSeatDate(
               _seats[i].partnerCollectionOn,
               (value) => _seats[i].partnerCollectionOn = value,
@@ -432,6 +423,7 @@ class _AddCommitmentSheetState extends State<AddCommitmentSheet> {
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: AppColors.primaryInk),
             onPressed: _addMember,
             icon: const Icon(Icons.person_add_alt_1_rounded),
             label: Text(l10n.commitmentsAddMember),
@@ -468,8 +460,7 @@ class _AddCommitmentSheetState extends State<AddCommitmentSheet> {
 
   String _formatDate(DateTime? date, AppLocalizations l10n) {
     if (date == null) return l10n.associationHubDateNotSet;
-    final locale = Localizations.localeOf(context).toString();
-    return DateFormat.yMMMd(locale).format(date);
+    return AppDatePicker.format(context, date);
   }
 
   Future<void> _pickRangeDate({required bool isStart}) async {
@@ -500,6 +491,7 @@ class _AddCommitmentSheetState extends State<AddCommitmentSheet> {
       initialDate: current ?? _startsOn ?? now,
       firstDate: DateTime(2020),
       lastDate: DateTime(now.year + 15),
+      builder: AppDatePicker.localize,
     );
   }
 
@@ -551,13 +543,18 @@ class _AddCommitmentSheetState extends State<AddCommitmentSheet> {
         for (final seat in _seats)
           GameyaSeat(
             name: seat.name.text.trim(),
-            paymentOn: seat.paymentOn,
             collectionOn: seat.collectionOn,
             partnerName: seat.split ? seat.partner.text.trim() : null,
-            partnerPaymentOn: seat.split ? seat.partnerPaymentOn : null,
             partnerCollectionOn: seat.split ? seat.partnerCollectionOn : null,
             paidRounds: seat.paidRounds,
             partnerPaidRounds: seat.split ? seat.partnerPaidRounds : 0,
+            paidOn: seat.paidOn,
+            partnerPaidOn: seat.split ? seat.partnerPaidOn : null,
+            collectedRounds: seat.collectedRounds,
+            partnerCollectedRounds:
+                seat.split ? seat.partnerCollectedRounds : 0,
+            collectedOn: seat.collectedOn,
+            partnerCollectedOn: seat.split ? seat.partnerCollectedOn : null,
           ),
       ];
     } else {
@@ -570,15 +567,13 @@ class _AddCommitmentSheetState extends State<AddCommitmentSheet> {
       seats = const [];
     }
 
-    if (_payFrom.trim().isEmpty) {
+    if (!_isGameya && _payFrom.trim().isEmpty) {
       AppToast.error(context, l10n.errorSelectLoanPaymentSource);
       return;
     }
-    if (_isGameya && _receiveInto.trim().isEmpty) {
-      AppToast.error(context, l10n.errorSelectLoanPaymentSource);
-      return;
-    }
-    final category = _resolvedCategory();
+    final category = _isGameya
+        ? (_resolvedCategory() ?? 'Bills')
+        : _resolvedCategory();
     if (category == null) {
       AppToast.error(context, l10n.errorEnterCategoryName);
       return;
@@ -608,6 +603,9 @@ class _AddCommitmentSheetState extends State<AddCommitmentSheet> {
       receiveInto: _isGameya ? _receiveInto.trim() : _payFrom.trim(),
       lastExpenseId: existing?.lastExpenseId ?? '',
       lastIncomeId: existing?.lastIncomeId ?? '',
+      lastMarkIndex: existing?.lastMarkIndex ?? -1,
+      lastMarkPartner: existing?.lastMarkPartner ?? false,
+      lastMarkReceive: existing?.lastMarkReceive ?? false,
     );
     Navigator.of(context).pop(item);
   }
@@ -617,12 +615,16 @@ class _SeatDraft {
   _SeatDraft({
     String name = '',
     String partner = '',
-    this.paymentOn,
     this.collectionOn,
-    this.partnerPaymentOn,
     this.partnerCollectionOn,
     this.paidRounds = 0,
     this.partnerPaidRounds = 0,
+    this.paidOn,
+    this.partnerPaidOn,
+    this.collectedRounds = 0,
+    this.partnerCollectedRounds = 0,
+    this.collectedOn,
+    this.partnerCollectedOn,
     bool? split,
   }) : name = TextEditingController(text: name),
        partner = TextEditingController(text: partner),
@@ -632,24 +634,32 @@ class _SeatDraft {
     return _SeatDraft(
       name: seat.name,
       partner: seat.partnerName ?? '',
-      paymentOn: seat.paymentOn,
       collectionOn: seat.collectionOn,
-      partnerPaymentOn: seat.partnerPaymentOn,
       partnerCollectionOn: seat.partnerCollectionOn,
       paidRounds: seat.paidRounds,
       partnerPaidRounds: seat.partnerPaidRounds,
+      paidOn: seat.paidOn,
+      partnerPaidOn: seat.partnerPaidOn,
+      collectedRounds: seat.collectedRounds,
+      partnerCollectedRounds: seat.partnerCollectedRounds,
+      collectedOn: seat.collectedOn,
+      partnerCollectedOn: seat.partnerCollectedOn,
       split: seat.isSplit,
     );
   }
 
   final TextEditingController name;
   final TextEditingController partner;
-  DateTime? paymentOn;
   DateTime? collectionOn;
-  DateTime? partnerPaymentOn;
   DateTime? partnerCollectionOn;
   int paidRounds;
   int partnerPaidRounds;
+  DateTime? paidOn;
+  DateTime? partnerPaidOn;
+  int collectedRounds;
+  int partnerCollectedRounds;
+  DateTime? collectedOn;
+  DateTime? partnerCollectedOn;
   bool split;
 
   void dispose() {
@@ -736,13 +746,9 @@ class _SeatEditor extends StatelessWidget {
   final VoidCallback onMarkMe;
   final VoidCallback onRemove;
   final VoidCallback onChanged;
-  final VoidCallback onPickPayment;
-  final VoidCallback onClearPayment;
   final VoidCallback onPickCollection;
   final VoidCallback onClearCollection;
   final VoidCallback onToggleSplit;
-  final VoidCallback onPickPartnerPayment;
-  final VoidCallback onClearPartnerPayment;
   final VoidCallback onPickPartnerCollection;
   final VoidCallback onClearPartnerCollection;
 
@@ -756,13 +762,9 @@ class _SeatEditor extends StatelessWidget {
     required this.onMarkMe,
     required this.onRemove,
     required this.onChanged,
-    required this.onPickPayment,
-    required this.onClearPayment,
     required this.onPickCollection,
     required this.onClearCollection,
     required this.onToggleSplit,
-    required this.onPickPartnerPayment,
-    required this.onClearPartnerPayment,
     required this.onPickPartnerCollection,
     required this.onClearPartnerCollection,
   });
@@ -830,7 +832,9 @@ class _SeatEditor extends StatelessWidget {
                 onSelected: (_) => onMarkMe(),
                 selectedColor: accent,
                 labelStyle: TextStyle(
-                  color: isMe ? Colors.white : AppColors.textColor,
+                  color: isMe
+                      ? ColorContrast.onColor(accent)
+                      : AppColors.textColor,
                   fontWeight: FontWeight.w700,
                 ),
                 backgroundColor: AppColors.surface,
@@ -849,30 +853,18 @@ class _SeatEditor extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: _DateButton(
-                  label: l10n.associationHubPersonPaymentDate,
-                  value: formatDate(draft.paymentOn),
-                  onTap: onPickPayment,
-                  onClear: draft.paymentOn == null ? null : onClearPayment,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _DateButton(
-                  label: l10n.associationHubPersonCollectionDate,
-                  value: formatDate(draft.collectionOn),
-                  onTap: onPickCollection,
-                  onClear: draft.collectionOn == null ? null : onClearCollection,
-                ),
-              ),
-            ],
+          _DateButton(
+            label: l10n.associationHubPersonCollectionDate,
+            value: formatDate(draft.collectionOn),
+            onTap: onPickCollection,
+            onClear: draft.collectionOn == null ? null : onClearCollection,
           ),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primaryInk,
+              ),
               onPressed: onToggleSplit,
               icon: Icon(
                 draft.split ? Icons.link_off_rounded : Icons.people_outline,
@@ -905,30 +897,13 @@ class _SeatEditor extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: _DateButton(
-                    label: l10n.associationHubPersonPaymentDate,
-                    value: formatDate(draft.partnerPaymentOn),
-                    onTap: onPickPartnerPayment,
-                    onClear: draft.partnerPaymentOn == null
-                        ? null
-                        : onClearPartnerPayment,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _DateButton(
-                    label: l10n.associationHubPersonCollectionDate,
-                    value: formatDate(draft.partnerCollectionOn),
-                    onTap: onPickPartnerCollection,
-                    onClear: draft.partnerCollectionOn == null
-                        ? null
-                        : onClearPartnerCollection,
-                  ),
-                ),
-              ],
+            _DateButton(
+              label: l10n.associationHubPersonCollectionDate,
+              value: formatDate(draft.partnerCollectionOn),
+              onTap: onPickPartnerCollection,
+              onClear: draft.partnerCollectionOn == null
+                  ? null
+                  : onClearPartnerCollection,
             ),
           ],
         ],

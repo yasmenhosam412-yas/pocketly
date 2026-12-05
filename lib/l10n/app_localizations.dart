@@ -1112,7 +1112,7 @@ abstract class AppLocalizations {
   /// No description provided for @commitmentsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Track gameyas and installments. Each payment is saved in Expenses and taken from a balance source. On your turn, the pot is added to Income.'**
+  /// **'Track a gameya or an installment. Gameya money stays in its own balance: payments add to it, and the payout is deducted when that turn is collected. It is not mixed with the rest of your balance.'**
   String get commitmentsSubtitle;
 
   /// No description provided for @commitmentsGameyas.
@@ -1148,7 +1148,7 @@ abstract class AppLocalizations {
   /// No description provided for @commitmentsGameyaHint.
   ///
   /// In en, this message translates to:
-  /// **'A gameya: everyone pays the same amount each month, and one person receives the full pot on their turn.'**
+  /// **'Each month people pay the share. Whoever is receiving does not pay their shares that month. If two people share the turn, the pot is split and each pays half a share so it matches one full payout.'**
   String get commitmentsGameyaHint;
 
   /// No description provided for @commitmentsInstallmentHint.
@@ -1214,7 +1214,7 @@ abstract class AppLocalizations {
   /// No description provided for @commitmentsMembersHint.
   ///
   /// In en, this message translates to:
-  /// **'The first name receives the pot in month one. Mark your own name with “Me”.'**
+  /// **'The first name receives the pot in month one. Repeat a name for a second share. Add a partner to split a turn. Mark yourself with “Me”.'**
   String get commitmentsMembersHint;
 
   /// No description provided for @commitmentsMemberHint.
@@ -1378,6 +1378,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Undo'**
   String get commitmentsUndo;
+
+  /// No description provided for @commitmentsRoundStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Round {round} · {paid} of {total} paid'**
+  String commitmentsRoundStatus(int round, int paid, int total);
+
+  /// No description provided for @commitmentsPotBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Gameya balance {amount}'**
+  String commitmentsPotBalance(String amount);
+
+  /// No description provided for @commitmentsPayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Payer'**
+  String get commitmentsPayer;
+
+  /// No description provided for @commitmentsPays.
+  ///
+  /// In en, this message translates to:
+  /// **'Pays {amount}'**
+  String commitmentsPays(String amount);
+
+  /// No description provided for @commitmentsReceives.
+  ///
+  /// In en, this message translates to:
+  /// **'Receives {amount}'**
+  String commitmentsReceives(String amount);
+
+  /// No description provided for @commitmentsSkippedPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Does not pay this round'**
+  String get commitmentsSkippedPay;
+
+  /// No description provided for @commitmentsCollectAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect'**
+  String get commitmentsCollectAction;
+
+  /// No description provided for @commitmentsCollectedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected'**
+  String get commitmentsCollectedDone;
+
+  /// No description provided for @commitmentsPotRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved in the gameya balance'**
+  String get commitmentsPotRecorded;
+
+  /// No description provided for @commitmentsPaidOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {date}'**
+  String commitmentsPaidOn(String date);
+
+  /// No description provided for @commitmentsCollectedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected {date}'**
+  String commitmentsCollectedOn(String date);
 
   /// No description provided for @commitmentsDeleteTitle.
   ///
@@ -5585,6 +5651,60 @@ abstract class AppLocalizations {
   /// **'Report'**
   String get monthlyReportShort;
 
+  /// No description provided for @weeklyReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly report'**
+  String get weeklyReportTitle;
+
+  /// No description provided for @weeklyReportSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent this week'**
+  String get weeklyReportSpent;
+
+  /// No description provided for @weeklyReportCompared.
+  ///
+  /// In en, this message translates to:
+  /// **'Week before: {amount} ({change})'**
+  String weeklyReportCompared(String amount, String change);
+
+  /// No description provided for @weeklyReportByDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day by day'**
+  String get weeklyReportByDay;
+
+  /// No description provided for @weeklyReportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was spent this week.'**
+  String get weeklyReportEmpty;
+
+  /// No description provided for @weeklyReportNotificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your week of spending'**
+  String get weeklyReportNotificationTitle;
+
+  /// No description provided for @weeklyReportNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You spent {amount} last week. Open Pockio to see the breakdown.'**
+  String weeklyReportNotificationBody(String amount);
+
+  /// No description provided for @weeklyReportNotificationEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No spending last week. Open your weekly report.'**
+  String get weeklyReportNotificationEmpty;
+
+  /// No description provided for @notificationsScheduledWeeklySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Next weekly report · {when}'**
+  String notificationsScheduledWeeklySubtitle(String when);
+
   /// No description provided for @monthlyReportVsLastMonth.
   ///
   /// In en, this message translates to:
@@ -6050,7 +6170,7 @@ abstract class AppLocalizations {
   /// No description provided for @budgetRemaining.
   ///
   /// In en, this message translates to:
-  /// **'Remaining from your daily budget'**
+  /// **'{amount} remaining'**
   String budgetRemaining(String amount);
 
   /// No description provided for @editBudget.
@@ -6178,6 +6298,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You haven\'t recorded any expenses today yet.'**
   String get dailyExpensesEmptyMessage;
+
+  /// No description provided for @dailyCheckInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log today'**
+  String get dailyCheckInTitle;
+
+  /// No description provided for @dailyCheckInSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'An expense, an income, or a quiet day. Both count.'**
+  String get dailyCheckInSubtitle;
+
+  /// No description provided for @dailyCheckInExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get dailyCheckInExpense;
+
+  /// No description provided for @dailyCheckInIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get dailyCheckInIncome;
+
+  /// No description provided for @dailyCheckInQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing today'**
+  String get dailyCheckInQuiet;
+
+  /// No description provided for @dailyCheckInLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get dailyCheckInLater;
+
+  /// No description provided for @dailyCheckInQuietSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Today is a quiet day.'**
+  String get dailyCheckInQuietSaved;
+
+  /// No description provided for @smsImportNudgeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank messages'**
+  String get smsImportNudgeTitle;
+
+  /// No description provided for @smsImportNudgeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {count} bank messages that can be logged.'**
+  String smsImportNudgeBody(int count);
+
+  /// No description provided for @smsImportNudgeBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} bank messages are still not logged'**
+  String smsImportNudgeBanner(int count);
+
+  /// No description provided for @smsImportNudgeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get smsImportNudgeAction;
+
+  /// No description provided for @smsImportDiscoverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log spending from your bank messages'**
+  String get smsImportDiscoverTitle;
+
+  /// No description provided for @smsImportDiscoverAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it'**
+  String get smsImportDiscoverAction;
+
+  /// No description provided for @inviteFriendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite someone you spend with'**
+  String get inviteFriendTitle;
+
+  /// No description provided for @inviteFriendReason.
+  ///
+  /// In en, this message translates to:
+  /// **'A shared ledger only works when both of you are on the app. The message tells them to download it and send you their username, so you can see who paid what.'**
+  String get inviteFriendReason;
+
+  /// No description provided for @inviteFriendAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Send invite'**
+  String get inviteFriendAction;
+
+  /// No description provided for @inviteFriendCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Message copied. Send it from anywhere.'**
+  String get inviteFriendCopied;
+
+  /// No description provided for @inviteFriendMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on the app yet? Send an invite. They make an account, send you their username, then you add them here.'**
+  String get inviteFriendMissing;
+
+  /// No description provided for @inviteFriendShareBody.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m {username} on Pockio. If we spend together, download it and send me your username so we can see who paid.\n{link}'**
+  String inviteFriendShareBody(String username, String link);
+
+  /// No description provided for @inviteFriendShareBodyNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'If we spend together, download Pockio and send me your username so we can see who paid.\n{link}'**
+  String inviteFriendShareBodyNoName(String link);
+
+  /// No description provided for @appBenefitImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From a bank message'**
+  String get appBenefitImportTitle;
+
+  /// No description provided for @appBenefitImportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Log spending without typing.'**
+  String get appBenefitImportBody;
+
+  /// No description provided for @appBenefitWeekTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This week\'s spending'**
+  String get appBenefitWeekTitle;
+
+  /// No description provided for @appBenefitWeekBody.
+  ///
+  /// In en, this message translates to:
+  /// **'See where the money went.'**
+  String get appBenefitWeekBody;
+
+  /// No description provided for @appBenefitRecurringTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed bills'**
+  String get appBenefitRecurringTitle;
+
+  /// No description provided for @appBenefitRecurringBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent and subscriptions log themselves.'**
+  String get appBenefitRecurringBody;
+
+  /// No description provided for @appBenefitStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A clear picture'**
+  String get appBenefitStatsTitle;
+
+  /// No description provided for @appBenefitStatsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Income and spending, in one place.'**
+  String get appBenefitStatsBody;
+
+  /// No description provided for @moreAppsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'More apps'**
+  String get moreAppsTitle;
+
+  /// No description provided for @moreAppsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a picture to open its download page.'**
+  String get moreAppsSubtitle;
+
+  /// No description provided for @moreAppsHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get moreAppsHide;
+
+  /// No description provided for @moreAppsDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get moreAppsDownload;
+
+  /// No description provided for @moreAppsRawiBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Podcasts and audio stories in one place.'**
+  String get moreAppsRawiBody;
+
+  /// No description provided for @moreAppsReminderyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders and tasks so nothing gets missed.'**
+  String get moreAppsReminderyBody;
+
+  /// No description provided for @moreAppsPlayoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Short games with friends, or against the AI.'**
+  String get moreAppsPlayoBody;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

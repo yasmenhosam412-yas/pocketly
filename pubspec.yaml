@@ -1,7 +1,7 @@
 name: imrpo
 description: "A new Flutter project."
 publish_to: 'none'
-version: 4.15.3+15
+version: 6.17.5+17
 
 environment:
   sdk: ^3.11.5
@@ -38,10 +38,10 @@ dependencies:
   firebase_core: ^4.14.0
   firebase_messaging: ^16.6.0
   upgrader: ^13.7.0
-
-dev_dependencies:
   flutter_test:
     sdk: flutter
+
+dev_dependencies:
   flutter_lints: ^6.0.0
 
 flutter:

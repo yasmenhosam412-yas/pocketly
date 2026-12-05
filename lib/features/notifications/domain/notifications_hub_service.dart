@@ -4,6 +4,7 @@ import 'package:imrpo/core/services/daily_digest_preferences.dart';
 import 'package:imrpo/core/services/daily_digest_summary_service.dart';
 import 'package:imrpo/core/services/locale_preferences.dart';
 import 'package:imrpo/core/services/service_locator.dart';
+import 'package:imrpo/core/services/weekly_report_notification_service.dart';
 import 'package:imrpo/core/utils/daily_digest_body_formatter.dart';
 import 'package:imrpo/features/bill_reminders/domain/bill_reminder_day_helper.dart';
 import 'package:imrpo/features/bill_reminders/domain/entities/bill_reminder.dart';
@@ -55,6 +56,26 @@ class NotificationsHubService {
           ),
         );
       }
+    }
+
+    final weeklyFire = WeeklyReportNotificationService.instance.nextFireAt();
+    if (weeklyFire.isAfter(now)) {
+      final localFire = weeklyFire.toLocal();
+      final total =
+          await WeeklyReportNotificationService.instance.spentForNextReport();
+      items.add(
+        ScheduledNotificationItem(
+          kind: ScheduledNotificationKind.weeklyReport,
+          scheduledAt: localFire,
+          title: l10n.weeklyReportNotificationTitle,
+          subtitle: l10n.notificationsScheduledWeeklySubtitle(
+            _formatDateTime(localFire, locale),
+          ),
+          description: total <= 0
+              ? l10n.weeklyReportNotificationEmpty
+              : l10n.weeklyReportNotificationBody(money.formatBase(total)),
+        ),
+      );
     }
 
     items.sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));

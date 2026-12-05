@@ -49,6 +49,33 @@ class MainActivity : FlutterFragmentActivity() {
             },
         )
 
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "imrpo/play_store",
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "open") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            val packageId = call.argument<String>("id")
+            if (packageId.isNullOrBlank()) {
+                result.success(false)
+                return@setMethodCallHandler
+            }
+            val market = Intent(
+                Intent.ACTION_VIEW,
+                android.net.Uri.parse("market://details?id=$packageId"),
+            ).apply {
+                setPackage("com.android.vending")
+            }
+            try {
+                startActivity(market)
+                result.success(true)
+            } catch (_: android.content.ActivityNotFoundException) {
+                result.success(false)
+            }
+        }
+
         deliverShareIntent(intent)
     }
 

@@ -83,6 +83,8 @@ extension ScheduledNotificationInboxId on ScheduledNotificationItem {
           'bill_${reminderId ?? 'x'}_${scheduledAt.millisecondsSinceEpoch}',
         ScheduledNotificationKind.dailyDigest =>
           'digest_${scheduledAt.year}-${scheduledAt.month}-${scheduledAt.day}',
+        ScheduledNotificationKind.weeklyReport =>
+          'weekly_${scheduledAt.year}-${scheduledAt.month}-${scheduledAt.day}',
         ScheduledNotificationKind.push =>
           'push_${scheduledAt.millisecondsSinceEpoch}',
       };

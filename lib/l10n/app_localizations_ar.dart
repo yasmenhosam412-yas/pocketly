@@ -552,7 +552,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get commitmentsTitle => 'الجمعيات والأقساط';
 
   @override
-  String get commitmentsSubtitle => 'تابعي الجمعية والقسط. الدفع يتسجل في المصروفات ويتخصم من مصدر الرصيد، واستلام الجمعية يتضاف للدخل.';
+  String get commitmentsSubtitle => 'تابعي الجمعية والقسط. فلوس الجمعية ليها رصيد لوحدها: الدفع يزود الرصيد، والقبض يخصمه لما اللي عليه الدور يقبض. الرصيد ده مش بيدخل في باقي الرصيد.';
 
   @override
   String get commitmentsGameyas => 'جمعيات';
@@ -570,7 +570,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get commitmentsEditTitle => 'تعديل';
 
   @override
-  String get commitmentsGameyaHint => 'الجمعية: الكل بيدفع نفس المبلغ كل شهر، وواحد بياخد المبلغ كامل في دوره.';
+  String get commitmentsGameyaHint => 'كل شهر الناس تدفع القسط، واللي عليه الدور يقبض وميدفعش حصصه في الشهر ده. لو الدور متقسم على اتنين، القبض يتقسم بينهم وكل واحد يدفع نص القسط عشان الفلوس تكتمل كأنها قبض واحد.';
 
   @override
   String get commitmentsInstallmentHint => 'القسط: مبلغ ثابت كل شهر لحد ما تخلّصي العدد.';
@@ -603,7 +603,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get commitmentsMembersTitle => 'الناس بترتيب الأدوار';
 
   @override
-  String get commitmentsMembersHint => 'أول اسم بياخد الجمعية أول شهر. اضغطي «أنا» على اسمك.';
+  String get commitmentsMembersHint => 'أول اسم بياخد الجمعية أول شهر. لو حد داخل بدورين، كرري اسمه. لو الدور متقسم، ضيفي الشريك. اضغطي «أنا» على اسمك.';
 
   @override
   String get commitmentsMemberHint => 'الاسم';
@@ -697,6 +697,51 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get commitmentsUndo => 'تراجع';
+
+  @override
+  String commitmentsRoundStatus(int round, int paid, int total) {
+    return 'الدور $round · اتدفع $paid من $total';
+  }
+
+  @override
+  String commitmentsPotBalance(String amount) {
+    return 'رصيد الجمعية $amount';
+  }
+
+  @override
+  String get commitmentsPayer => 'دافع';
+
+  @override
+  String commitmentsPays(String amount) {
+    return 'يدفع $amount';
+  }
+
+  @override
+  String commitmentsReceives(String amount) {
+    return 'يقبض $amount';
+  }
+
+  @override
+  String get commitmentsSkippedPay => 'مش هيدفع الدور ده';
+
+  @override
+  String get commitmentsCollectAction => 'قبض';
+
+  @override
+  String get commitmentsCollectedDone => 'اتقبض';
+
+  @override
+  String get commitmentsPotRecorded => 'اتسجل في رصيد الجمعية';
+
+  @override
+  String commitmentsPaidOn(String date) {
+    return 'دفع $date';
+  }
+
+  @override
+  String commitmentsCollectedOn(String date) {
+    return 'قبض $date';
+  }
 
   @override
   String get commitmentsDeleteTitle => 'تمسحي ده؟';
@@ -2982,6 +3027,39 @@ class AppLocalizationsAr extends AppLocalizations {
   String get monthlyReportShort => 'تقرير';
 
   @override
+  String get weeklyReportTitle => 'تقرير الأسبوع';
+
+  @override
+  String get weeklyReportSpent => 'اتصرف الأسبوع ده';
+
+  @override
+  String weeklyReportCompared(String amount, String change) {
+    return 'الأسبوع اللي قبله: $amount ($change)';
+  }
+
+  @override
+  String get weeklyReportByDay => 'يوم بيوم';
+
+  @override
+  String get weeklyReportEmpty => 'مفيش مصروفات الأسبوع ده.';
+
+  @override
+  String get weeklyReportNotificationTitle => 'مصروف الأسبوع';
+
+  @override
+  String weeklyReportNotificationBody(String amount) {
+    return 'صرفت $amount الأسبوع اللي فات. افتح التطبيق وشوف التفاصيل.';
+  }
+
+  @override
+  String get weeklyReportNotificationEmpty => 'الأسبوع اللي فات من غير مصروفات. افتح التقرير.';
+
+  @override
+  String notificationsScheduledWeeklySubtitle(String when) {
+    return 'تقرير الأسبوع الجاي · $when';
+  }
+
+  @override
   String get monthlyReportVsLastMonth => 'مقارنة بالشهر اللي فات';
 
   @override
@@ -3299,4 +3377,117 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get dailyExpensesEmptyMessage => 'لم تسجل أي مصروفات اليوم حتى الآن.';
+
+  @override
+  String get dailyCheckInTitle => 'سجّل يومك';
+
+  @override
+  String get dailyCheckInSubtitle => 'مصروف، دخل، أو يوم هادي. الاتنين بيحسبوا.';
+
+  @override
+  String get dailyCheckInExpense => 'مصروف';
+
+  @override
+  String get dailyCheckInIncome => 'دخل';
+
+  @override
+  String get dailyCheckInQuiet => 'مفيش حركة';
+
+  @override
+  String get dailyCheckInLater => 'بعدين';
+
+  @override
+  String get dailyCheckInQuietSaved => 'اتسجل. النهاردة يوم هادي.';
+
+  @override
+  String get smsImportNudgeTitle => 'رسائل البنك';
+
+  @override
+  String smsImportNudgeBody(int count) {
+    return 'عندك $count رسالة من البنك ممكن تتسجل.';
+  }
+
+  @override
+  String smsImportNudgeBanner(int count) {
+    return 'عندك $count رسالة بنك لسه متتسجلش';
+  }
+
+  @override
+  String get smsImportNudgeAction => 'راجعيها';
+
+  @override
+  String get smsImportDiscoverTitle => 'سجّلي مصروفك من رسائل البنك';
+
+  @override
+  String get smsImportDiscoverAction => 'جربي';
+
+  @override
+  String get inviteFriendTitle => 'ادعي حد بيصرف معاك';
+
+  @override
+  String get inviteFriendReason => 'الدفتر المشترك بيشتغل لما الاتنين على التطبيق. الرسالة بتقولهم ينزّلوه ويبعتولك اسم المستخدم، عشان تشوفوا مين دفع إيه.';
+
+  @override
+  String get inviteFriendAction => 'ابعتي الدعوة';
+
+  @override
+  String get inviteFriendCopied => 'اتنسخت الرسالة. ابعتيها من أي مكان.';
+
+  @override
+  String get inviteFriendMissing => 'لسه مش على التطبيق؟ ابعتي دعوة. يعملوا حساب ويبعتولك اسم المستخدم، وبعدين تضيفيهم من هنا.';
+
+  @override
+  String inviteFriendShareBody(String username, String link) {
+    return 'أنا $username على Pockio. لو بنصرف مع بعض، نزّل التطبيق وابعتلي اسم المستخدم عشان نشوف مين دفع إيه.\n$link';
+  }
+
+  @override
+  String inviteFriendShareBodyNoName(String link) {
+    return 'لو بنصرف مع بعض، نزّل Pockio وابعتلي اسم المستخدم عشان نشوف مين دفع إيه.\n$link';
+  }
+
+  @override
+  String get appBenefitImportTitle => 'من رسالة البنك';
+
+  @override
+  String get appBenefitImportBody => 'سجّلي المصروف من غير ما تكتبي.';
+
+  @override
+  String get appBenefitWeekTitle => 'مصروف الأسبوع';
+
+  @override
+  String get appBenefitWeekBody => 'شوفي الفلوس راحت فين.';
+
+  @override
+  String get appBenefitRecurringTitle => 'فواتير ثابتة';
+
+  @override
+  String get appBenefitRecurringBody => 'الإيجار والاشتراك يتسجلوا لوحدهم.';
+
+  @override
+  String get appBenefitStatsTitle => 'صورة واضحة';
+
+  @override
+  String get appBenefitStatsBody => 'الدخل والمصروف في مكان واحد.';
+
+  @override
+  String get moreAppsTitle => 'تطبيقات تانية';
+
+  @override
+  String get moreAppsSubtitle => 'اضغطي على الصورة عشان تفتحي صفحة التحميل.';
+
+  @override
+  String get moreAppsHide => 'إخفاء';
+
+  @override
+  String get moreAppsDownload => 'حمّل';
+
+  @override
+  String get moreAppsRawiBody => 'بودكاست وقصص صوتية في مكان واحد.';
+
+  @override
+  String get moreAppsReminderyBody => 'تذكيرات ومهام عشان متفوتيش حاجة.';
+
+  @override
+  String get moreAppsPlayoBody => 'ألعاب سريعة مع صحابك، أو ضد الذكاء الاصطناعي.';
 }

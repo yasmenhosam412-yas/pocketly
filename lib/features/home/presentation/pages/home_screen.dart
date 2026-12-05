@@ -39,6 +39,13 @@ import 'package:imrpo/core/widgets/notification_icon_badge.dart';
 import 'package:imrpo/core/services/onboarding_preferences.dart';
 import 'package:imrpo/core/widgets/triple_back_to_exit.dart';
 import 'package:imrpo/core/widgets/offline_banner.dart';
+import 'package:imrpo/features/home/presentation/widgets/app_benefit_banners.dart';
+import 'package:imrpo/features/home/presentation/widgets/more_apps_row.dart';
+import 'package:imrpo/features/home/presentation/widgets/daily_check_in_card.dart';
+import 'package:imrpo/features/home/presentation/widgets/invite_friend_card.dart';
+import 'package:imrpo/features/home/presentation/widgets/sms_import_banner.dart';
+import 'package:imrpo/features/smart_import/presentation/pages/smart_import_screen.dart';
+import 'package:imrpo/core/services/sms_import_nudge_service.dart';
 import 'package:imrpo/features/home/presentation/widgets/home_first_run_guide.dart';
 import 'package:imrpo/core/helpers/association_ledger_access.dart';
 import 'package:imrpo/features/smart_import/presentation/widgets/smart_import_ai_tab.dart';
@@ -81,9 +88,7 @@ class _HomeScreenState extends State<HomeScreen>
         await getIt<AssociationMemberNames>().refresh();
         await getIt<InitialBalanceStore>().load();
       }
-    } catch (_) {
-      // Ledger/auth hiccups must not crash Home.
-    }
+    } catch (_) {}
     if (!mounted) return;
     if (!getIt<AssociationContext>().isOffline) {
       context.read<HomeBloc>().add(const LoadUserProfileEvent());
@@ -283,6 +288,8 @@ class _HomeTabBodyState extends State<_HomeTabBody> {
                       child: PendingAssociationInvites(),
                     ),
                     const SliverToBoxAdapter(child: AssociationLedgerBanner()),
+                    const SliverToBoxAdapter(child: AppBenefitBanners()),
+                    const SliverToBoxAdapter(child: InviteFriendCard()),
                     const SliverToBoxAdapter(child: _HomeQuickTools()),
                     SliverToBoxAdapter(
                       child: KeyedSubtree(
@@ -309,6 +316,17 @@ class _HomeTabBodyState extends State<_HomeTabBody> {
                   ),
                 ),
               ),
+              if (!_showGuide)
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: MediaQuery.paddingOf(context).bottom + 12,
+                  child: const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [SmsImportBanner(), DailyCheckInCard()],
+                  ),
+                ),
+              if (!_showGuide) const MoreAppsHandle(),
               if (_showGuide)
                 Positioned.fill(
                   child: HomeFirstRunGuide(
@@ -580,16 +598,37 @@ class _HomeHeader extends StatelessWidget {
                                                     'home-import-chip',
                                                   )
                                                 : HomeGuideTargets.smartImport,
-                                            child: _HeaderActionChip(
-                                              icon: Icons
-                                                  .document_scanner_outlined,
-                                              label: l10n.smartImportShort,
-                                              trailingIcon:
-                                                  Icons.arrow_forward_rounded,
-                                              onTap: () => Navigator.of(context)
-                                                  .pushNamed(
-                                                    AppRoutes.smartImport,
-                                                  ),
+                                            child: ListenableBuilder(
+                                              listenable:
+                                                  getIt<
+                                                    SmsImportNudgeService
+                                                  >(),
+                                              builder: (context, _) {
+                                                final pending =
+                                                    getIt<
+                                                          SmsImportNudgeService
+                                                        >()
+                                                        .pendingCount;
+                                                return _HeaderActionChip(
+                                                  icon: Icons
+                                                      .document_scanner_outlined,
+                                                  label: l10n.smartImportShort,
+                                                  trailingIcon: Icons
+                                                      .arrow_forward_rounded,
+                                                  isHighlighted: pending > 0,
+                                                  badgeCount: pending,
+                                                  onTap: () =>
+                                                      Navigator.of(
+                                                        context,
+                                                      ).pushNamed(
+                                                        AppRoutes.smartImport,
+                                                        arguments: pending > 0
+                                                            ? SmartImportScreen
+                                                                  .smsTabIndex
+                                                            : null,
+                                                      ),
+                                                );
+                                              },
                                             ),
                                           ),
                                         ],
@@ -742,6 +781,7 @@ class _HeaderActionChip extends StatelessWidget {
   final VoidCallback onTap;
   final bool isHighlighted;
   final IconData? trailingIcon;
+  final int badgeCount;
 
   const _HeaderActionChip({
     required this.icon,
@@ -749,6 +789,7 @@ class _HeaderActionChip extends StatelessWidget {
     required this.onTap,
     this.isHighlighted = false,
     this.trailingIcon,
+    this.badgeCount = 0,
   });
 
   @override
@@ -760,36 +801,44 @@ class _HeaderActionChip extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(
-            color: isHighlighted ? theme.chipFillHighlighted : theme.chipFill,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isHighlighted
-                  ? theme.chipBorderHighlighted
-                  : theme.chipBorder,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 16, color: theme.foreground),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  color: theme.foreground,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: isHighlighted
+                    ? theme.chipFillHighlighted
+                    : theme.chipFill,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: isHighlighted
+                      ? theme.chipBorderHighlighted
+                      : theme.chipBorder,
                 ),
               ),
-              if (trailingIcon != null) ...[
-                const SizedBox(width: 2),
-                Icon(trailingIcon, size: 18, color: theme.foregroundMuted),
-              ],
-            ],
-          ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 16, color: theme.foreground),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: theme.foreground,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (trailingIcon != null) ...[
+                    const SizedBox(width: 2),
+                    Icon(trailingIcon, size: 18, color: theme.foregroundMuted),
+                  ],
+                ],
+              ),
+            ),
+            NotificationIconBadge(count: badgeCount),
+          ],
         ),
       ),
     );
@@ -908,6 +957,7 @@ class _HomeTabStrip extends StatefulWidget {
 
 class _HomeTabStripState extends State<_HomeTabStrip> {
   late final ScrollController _scrollController;
+  late List<GlobalKey> _tabKeys;
   bool _canScrollMore = false;
 
   @override
@@ -915,20 +965,42 @@ class _HomeTabStripState extends State<_HomeTabStrip> {
     super.initState();
 
     _scrollController = ScrollController();
+    _tabKeys = List.generate(widget.tabs.length, (_) => GlobalKey());
     _scrollController.addListener(_updateScrollHint);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _updateScrollHint();
+      _scrollSelectedIntoView(animate: false);
     });
   }
 
   @override
   void didUpdateWidget(covariant _HomeTabStrip oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.tabs.length != widget.tabs.length) {
+      _tabKeys = List.generate(widget.tabs.length, (_) => GlobalKey());
+    }
+    final selectionChanged = oldWidget.selected != widget.selected;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _updateScrollHint();
+      if (selectionChanged) _scrollSelectedIntoView();
     });
+  }
+
+  void _scrollSelectedIntoView({bool animate = true}) {
+    if (!mounted) return;
+    final index = widget.selected;
+    if (index < 0 || index >= _tabKeys.length) return;
+    final tabContext = _tabKeys[index].currentContext;
+    if (tabContext == null) return;
+    Scrollable.ensureVisible(
+      tabContext,
+      alignment: 0.5,
+      alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
+      duration: animate ? const Duration(milliseconds: 280) : Duration.zero,
+      curve: Curves.easeOutCubic,
+    );
   }
 
   void _updateScrollHint() {
@@ -949,6 +1021,58 @@ class _HomeTabStripState extends State<_HomeTabStrip> {
     super.dispose();
   }
 
+  Widget _tabChip(BuildContext context, int index) {
+    final palette = context.appPalette;
+    final tab = widget.tabs[index];
+    final isSelected = widget.selected == index;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Material(
+      key: _tabKeys[index],
+      color: isSelected
+          ? tab.color.withValues(alpha: isDark ? 0.22 : 0.11)
+          : palette.card,
+      borderRadius: BorderRadius.circular(15),
+      child: InkWell(
+        onTap: () => widget.onTap(index),
+        borderRadius: BorderRadius.circular(15),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 13),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(
+              color: isSelected
+                  ? tab.color.withValues(alpha: 0.55)
+                  : palette.stroke.withValues(alpha: 0.18),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isSelected ? tab.selectedIcon : tab.icon,
+                size: 18,
+                color: isSelected ? tab.color : palette.textMuted,
+              ),
+              const SizedBox(width: 7),
+              Text(
+                tab.label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  color: isSelected ? palette.textPrimary : palette.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = context.appPalette;
@@ -959,103 +1083,67 @@ class _HomeTabStripState extends State<_HomeTabStrip> {
         height: 48,
         child: Stack(
           children: [
-            ListView.separated(
+            SingleChildScrollView(
               controller: _scrollController,
               scrollDirection: Axis.horizontal,
               padding: EdgeInsetsDirectional.only(end: _canScrollMore ? 26 : 0),
-              itemCount: widget.tabs.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final tab = widget.tabs[index];
-                final isSelected = widget.selected == index;
-                final isDark = Theme.of(context).brightness == Brightness.dark;
-
-                return Material(
-                  color: isSelected
-                      ? tab.color.withValues(alpha: isDark ? 0.22 : 0.11)
-                      : palette.card,
-                  borderRadius: BorderRadius.circular(15),
-                  child: InkWell(
-                    onTap: () => widget.onTap(index),
-                    borderRadius: BorderRadius.circular(15),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      curve: Curves.easeOutCubic,
-                      padding: const EdgeInsets.symmetric(horizontal: 13),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(
-                          color: isSelected
-                              ? tab.color.withValues(alpha: 0.55)
-                              : palette.stroke.withValues(alpha: 0.18),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            isSelected ? tab.selectedIcon : tab.icon,
-                            size: 18,
-                            color: isSelected ? tab.color : palette.textMuted,
-                          ),
-                          const SizedBox(width: 7),
-                          Text(
-                            tab.label,
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: isSelected
-                                  ? FontWeight.w800
-                                  : FontWeight.w600,
-                              color: isSelected
-                                  ? palette.textPrimary
-                                  : palette.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
+              child: SizedBox(
+                height: 48,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (
+                      var index = 0;
+                      index < widget.tabs.length;
+                      index++
+                    ) ...[
+                      if (index > 0) const SizedBox(width: 8),
+                      _tabChip(context, index),
+                    ],
+                  ],
+                ),
+              ),
             ),
-
             PositionedDirectional(
               end: 0,
               top: 0,
               bottom: 0,
-              child: AnimatedOpacity(
-                opacity: _canScrollMore ? 1 : 0,
-                duration: const Duration(milliseconds: 200),
-                child: Container(
-                  width: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: AlignmentDirectional.centerStart,
-                      end: AlignmentDirectional.centerEnd,
-                      colors: [
-                        palette.scaffold.withValues(alpha: 0),
-                        palette.scaffold.withValues(alpha: 0.96),
-                      ],
+              child: IgnorePointer(
+                ignoring: !_canScrollMore,
+                child: AnimatedOpacity(
+                  opacity: _canScrollMore ? 1 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: Container(
+                    width: 36,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: AlignmentDirectional.centerStart,
+                        end: AlignmentDirectional.centerEnd,
+                        colors: [
+                          palette.scaffold.withValues(alpha: 0),
+                          palette.scaffold.withValues(alpha: 0.96),
+                        ],
+                      ),
                     ),
-                  ),
-                  child: HorizontalScrollHint(
-                    color: palette.textMuted,
-                    size: 18,
-                    onTap: () {
-                      if (!_scrollController.hasClients) return;
+                    child: HorizontalScrollHint(
+                      color: palette.textMuted,
+                      size: 18,
+                      isActive: _canScrollMore,
+                      onTap: () {
+                        if (!_scrollController.hasClients) return;
 
-                      final position = _scrollController.position;
-                      final isAtEnd =
-                          position.maxScrollExtent - position.pixels <= 2;
+                        final position = _scrollController.position;
+                        final isAtEnd =
+                            position.maxScrollExtent - position.pixels <= 2;
 
-                      _scrollController.animateTo(
-                        isAtEnd ? 0 : position.maxScrollExtent,
-                        duration: const Duration(milliseconds: 450),
-                        curve: Curves.easeInOutCubic,
-                      );
-                    },
+                        _scrollController.animateTo(
+                          isAtEnd ? 0 : position.maxScrollExtent,
+                          duration: const Duration(milliseconds: 450),
+                          curve: Curves.easeInOutCubic,
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -1126,6 +1214,11 @@ class _HomeQuickToolsState extends State<_HomeQuickTools> {
         route: AppRoutes.monthlyReport,
       ),
       _QuickToolItem(
+        title: l10n.weeklyReportTitle,
+        icon: Icons.date_range_rounded,
+        route: AppRoutes.weeklyReport,
+      ),
+      _QuickToolItem(
         title: l10n.recurringTransactionsTitle,
         icon: Icons.repeat_rounded,
         route: AppRoutes.recurring,
@@ -1165,25 +1258,29 @@ class _HomeQuickToolsState extends State<_HomeQuickTools> {
                 ),
               ),
               const SizedBox(width: 5),
-              AnimatedOpacity(
-                opacity: _canScrollMore ? 1 : 0,
-                duration: const Duration(milliseconds: 200),
-                child: HorizontalScrollHint(
-                  color: palette.textMuted,
-                  size: 18,
-                  onTap: () {
-                    if (!_scrollController.hasClients) return;
+              IgnorePointer(
+                ignoring: !_canScrollMore,
+                child: AnimatedOpacity(
+                  opacity: _canScrollMore ? 1 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: HorizontalScrollHint(
+                    color: palette.textMuted,
+                    isActive: _canScrollMore,
+                    size: 18,
+                    onTap: () {
+                      if (!_scrollController.hasClients) return;
 
-                    final position = _scrollController.position;
-                    final isAtEnd =
-                        position.maxScrollExtent - position.pixels <= 2;
+                      final position = _scrollController.position;
+                      final isAtEnd =
+                          position.maxScrollExtent - position.pixels <= 2;
 
-                    _scrollController.animateTo(
-                      isAtEnd ? 0 : position.maxScrollExtent,
-                      duration: const Duration(milliseconds: 450),
-                      curve: Curves.easeInOutCubic,
-                    );
-                  },
+                      _scrollController.animateTo(
+                        isAtEnd ? 0 : position.maxScrollExtent,
+                        duration: const Duration(milliseconds: 450),
+                        curve: Curves.easeInOutCubic,
+                      );
+                    },
+                  ),
                 ),
               ),
             ],

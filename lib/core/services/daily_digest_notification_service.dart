@@ -7,6 +7,7 @@ import 'package:imrpo/core/services/daily_digest_preferences.dart';
 import 'package:imrpo/core/services/daily_digest_summary_service.dart';
 import 'package:imrpo/core/utils/daily_digest_body_formatter.dart';
 import 'package:imrpo/core/services/locale_preferences.dart';
+import 'package:imrpo/core/services/notification_tap_router.dart';
 import 'package:imrpo/core/services/service_locator.dart';
 import 'package:imrpo/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -43,6 +44,7 @@ class DailyDigestNotificationService {
     const ios = DarwinInitializationSettings();
     await _plugin.initialize(
       const InitializationSettings(android: android, iOS: ios),
+      onDidReceiveNotificationResponse: handleLocalNotificationResponse,
     );
 
     const channel = AndroidNotificationChannel(

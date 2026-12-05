@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import 'package:imrpo/core/services/locale_preferences.dart';
-import 'package:imrpo/core/services/service_locator.dart';
 import 'package:imrpo/core/utils/app_colors.dart';
+import 'package:imrpo/core/utils/app_date_picker.dart';
 import 'package:imrpo/core/widgets/app_toast.dart';
 import 'package:imrpo/core/widgets/egp_amount_form_field.dart';
 import 'package:imrpo/features/associations/domain/entities/association_hub_data.dart';
@@ -181,6 +179,7 @@ class _RecordAssociationPaymentSheetState
       initialDate: initial,
       firstDate: first,
       lastDate: last,
+      builder: AppDatePicker.localize,
     );
     if (picked != null) {
       setState(() => _paidAt = picked);
@@ -216,8 +215,7 @@ class _RecordAssociationPaymentSheetState
   }
 
   String _formatDate(BuildContext context) {
-    final locale = getIt<LocalePreferences>().locale.toString();
-    return DateFormat.yMMMd(locale).format(_paidAt);
+    return AppDatePicker.format(context, _paidAt);
   }
 
   @override

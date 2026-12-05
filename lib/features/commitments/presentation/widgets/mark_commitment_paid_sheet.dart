@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:imrpo/core/l10n/l10n_entity_strings.dart';
+import 'package:imrpo/core/theme/color_contrast.dart';
 import 'package:imrpo/core/utils/app_colors.dart';
 import 'package:imrpo/core/utils/money_format.dart';
 import 'package:imrpo/core/widgets/app_toast.dart';
@@ -198,14 +199,24 @@ class _MarkCommitmentPaidSheetState extends State<MarkCommitmentPaidSheet> {
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: accent,
+                  foregroundColor: ColorContrast.onColor(accent),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: ColorContrast.isLight(accent)
+                          ? AppColors.primaryInk
+                          : Colors.transparent,
+                      width: 1.4,
+                    ),
                   ),
                 ),
                 onPressed: _confirm,
                 child: Text(
                   l10n.commitmentsConfirmPay,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: ColorContrast.onColor(accent),
+                  ),
                 ),
               ),
             ),

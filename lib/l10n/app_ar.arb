@@ -265,13 +265,13 @@
   "recurringTransactionsDeleted": "اتمسحت المعاملة المتكررة",
   "recurringTransactionsDeleteConfirmTitle": "تمسح المعاملة المتكررة؟",
   "commitmentsTitle": "الجمعيات والأقساط",
-  "commitmentsSubtitle": "تابعي الجمعية والقسط. الدفع يتسجل في المصروفات ويتخصم من مصدر الرصيد، واستلام الجمعية يتضاف للدخل.",
+  "commitmentsSubtitle": "تابعي الجمعية والقسط. فلوس الجمعية ليها رصيد لوحدها: الدفع يزود الرصيد، والقبض يخصمه لما اللي عليه الدور يقبض. الرصيد ده مش بيدخل في باقي الرصيد.",
   "commitmentsGameyas": "جمعيات",
   "commitmentsInstallments": "أقساط",
   "commitmentsAddGameya": "جمعية جديدة",
   "commitmentsAddInstallment": "قسط جديد",
   "commitmentsEditTitle": "تعديل",
-  "commitmentsGameyaHint": "الجمعية: الكل بيدفع نفس المبلغ كل شهر، وواحد بياخد المبلغ كامل في دوره.",
+  "commitmentsGameyaHint": "كل شهر الناس تدفع القسط، واللي عليه الدور يقبض وميدفعش حصصه في الشهر ده. لو الدور متقسم على اتنين، القبض يتقسم بينهم وكل واحد يدفع نص القسط عشان الفلوس تكتمل كأنها قبض واحد.",
   "commitmentsInstallmentHint": "القسط: مبلغ ثابت كل شهر لحد ما تخلّصي العدد.",
   "commitmentsNameLabel": "الاسم",
   "commitmentsGameyaNameHint": "زي: جمعية الشغل",
@@ -282,7 +282,7 @@
   "commitmentsMyTurn": "دورِك (شهر كام)",
   "commitmentsMyTurnHint": "1 يعني أول شهر",
   "commitmentsMembersTitle": "الناس بترتيب الأدوار",
-  "commitmentsMembersHint": "أول اسم بياخد الجمعية أول شهر. اضغطي «أنا» على اسمك.",
+  "commitmentsMembersHint": "أول اسم بياخد الجمعية أول شهر. لو حد داخل بدورين، كرري اسمه. لو الدور متقسم، ضيفي الشريك. اضغطي «أنا» على اسمك.",
   "commitmentsMemberHint": "الاسم",
   "commitmentsMemberMe": "أنا",
   "commitmentsAddMember": "ضيفي حد",
@@ -358,6 +358,65 @@
   "commitmentsPaidThisMonth": "اتدفع الشهر ده",
   "commitmentsFinished": "خلصت",
   "commitmentsUndo": "تراجع",
+  "commitmentsRoundStatus": "الدور {round} · اتدفع {paid} من {total}",
+  "@commitmentsRoundStatus": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      },
+      "paid": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "commitmentsPotBalance": "رصيد الجمعية {amount}",
+  "@commitmentsPotBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "commitmentsPayer": "دافع",
+  "commitmentsPays": "يدفع {amount}",
+  "@commitmentsPays": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "commitmentsReceives": "يقبض {amount}",
+  "@commitmentsReceives": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "commitmentsSkippedPay": "مش هيدفع الدور ده",
+  "commitmentsCollectAction": "قبض",
+  "commitmentsCollectedDone": "اتقبض",
+  "commitmentsPotRecorded": "اتسجل في رصيد الجمعية",
+  "commitmentsPaidOn": "دفع {date}",
+  "@commitmentsPaidOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "commitmentsCollectedOn": "قبض {date}",
+  "@commitmentsCollectedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "commitmentsDeleteTitle": "تمسحي ده؟",
   "commitmentsCategoryHint": "نفس تصنيفات المصروفات، عشان القسط يظهر هناك.",
   "commitmentsPayFromHint": "نفس محافظ الرصيد. قسط الشهر يتسجل في المصروفات ويتخصم من المصدر ده.",
@@ -1699,6 +1758,39 @@
   "enable": "فعّل",
   "monthlyReportTitle": "تقرير الشهر",
   "monthlyReportShort": "تقرير",
+  "weeklyReportTitle": "تقرير الأسبوع",
+  "weeklyReportSpent": "اتصرف الأسبوع ده",
+  "weeklyReportCompared": "الأسبوع اللي قبله: {amount} ({change})",
+  "@weeklyReportCompared": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "weeklyReportByDay": "يوم بيوم",
+  "weeklyReportEmpty": "مفيش مصروفات الأسبوع ده.",
+  "weeklyReportNotificationTitle": "مصروف الأسبوع",
+  "weeklyReportNotificationBody": "صرفت {amount} الأسبوع اللي فات. افتح التطبيق وشوف التفاصيل.",
+  "@weeklyReportNotificationBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "weeklyReportNotificationEmpty": "الأسبوع اللي فات من غير مصروفات. افتح التقرير.",
+  "notificationsScheduledWeeklySubtitle": "تقرير الأسبوع الجاي · {when}",
+  "@notificationsScheduledWeeklySubtitle": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "monthlyReportVsLastMonth": "مقارنة بالشهر اللي فات",
   "monthlyReportBudgetTitle": "الميزانية واللي صرفته",
   "monthlyReportNoBudgets": "مفيش ميزانيات الشهر ده. ضيف حدود من تبويب المصاريف عشان تتابع صرفك هنا.",
@@ -1861,7 +1953,6 @@
     }
   },
   "dailyBudgetInputLabel": "المبلغ اليومي بالجنيه المصري",
-
   "egpAmount": "{amount} ج.م",
   "@egpAmount": {
     "placeholders": {
@@ -1871,9 +1962,74 @@
     }
   },
   "egpCurrency": "ج.م",
-    "dailyExpensesSummaryTitle": "ملخص مصروفات اليوم",
+  "dailyExpensesSummaryTitle": "ملخص مصروفات اليوم",
   "dailyExpensesTotalLabel": "إجمالي ما أنفقته اليوم",
   "dailyExpensesRecordedMessage": "إجمالي مصروفاتك المسجلة خلال اليوم.",
-  "dailyExpensesEmptyMessage": "لم تسجل أي مصروفات اليوم حتى الآن."
-
+  "dailyExpensesEmptyMessage": "لم تسجل أي مصروفات اليوم حتى الآن.",
+  "dailyCheckInTitle": "سجّل يومك",
+  "dailyCheckInSubtitle": "مصروف، دخل، أو يوم هادي. الاتنين بيحسبوا.",
+  "dailyCheckInExpense": "مصروف",
+  "dailyCheckInIncome": "دخل",
+  "dailyCheckInQuiet": "مفيش حركة",
+  "dailyCheckInLater": "بعدين",
+  "dailyCheckInQuietSaved": "اتسجل. النهاردة يوم هادي.",
+  "smsImportNudgeTitle": "رسائل البنك",
+  "smsImportNudgeBody": "عندك {count} رسالة من البنك ممكن تتسجل.",
+  "@smsImportNudgeBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smsImportNudgeBanner": "عندك {count} رسالة بنك لسه متتسجلش",
+  "@smsImportNudgeBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smsImportNudgeAction": "راجعيها",
+  "smsImportDiscoverTitle": "سجّلي مصروفك من رسائل البنك",
+  "smsImportDiscoverAction": "جربي",
+  "inviteFriendTitle": "ادعي حد بيصرف معاك",
+  "inviteFriendReason": "الدفتر المشترك بيشتغل لما الاتنين على التطبيق. الرسالة بتقولهم ينزّلوه ويبعتولك اسم المستخدم، عشان تشوفوا مين دفع إيه.",
+  "inviteFriendAction": "ابعتي الدعوة",
+  "inviteFriendCopied": "اتنسخت الرسالة. ابعتيها من أي مكان.",
+  "inviteFriendMissing": "لسه مش على التطبيق؟ ابعتي دعوة. يعملوا حساب ويبعتولك اسم المستخدم، وبعدين تضيفيهم من هنا.",
+  "inviteFriendShareBody": "أنا {username} على Pockio. لو بنصرف مع بعض، نزّل التطبيق وابعتلي اسم المستخدم عشان نشوف مين دفع إيه.\n{link}",
+  "@inviteFriendShareBody": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteFriendShareBodyNoName": "لو بنصرف مع بعض، نزّل Pockio وابعتلي اسم المستخدم عشان نشوف مين دفع إيه.\n{link}",
+  "@inviteFriendShareBodyNoName": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "appBenefitImportTitle": "من رسالة البنك",
+  "appBenefitImportBody": "سجّلي المصروف من غير ما تكتبي.",
+  "appBenefitWeekTitle": "مصروف الأسبوع",
+  "appBenefitWeekBody": "شوفي الفلوس راحت فين.",
+  "appBenefitRecurringTitle": "فواتير ثابتة",
+  "appBenefitRecurringBody": "الإيجار والاشتراك يتسجلوا لوحدهم.",
+  "appBenefitStatsTitle": "صورة واضحة",
+  "appBenefitStatsBody": "الدخل والمصروف في مكان واحد.",
+  "moreAppsTitle": "تطبيقات تانية",
+  "moreAppsSubtitle": "اضغطي على الصورة عشان تفتحي صفحة التحميل.",
+  "moreAppsHide": "إخفاء",
+  "moreAppsDownload": "حمّل",
+  "moreAppsRawiBody": "بودكاست وقصص صوتية في مكان واحد.",
+  "moreAppsReminderyBody": "تذكيرات ومهام عشان متفوتيش حاجة.",
+  "moreAppsPlayoBody": "ألعاب سريعة مع صحابك، أو ضد الذكاء الاصطناعي."
 }

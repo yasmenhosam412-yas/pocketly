@@ -4,12 +4,14 @@ class HorizontalScrollHint extends StatefulWidget {
   final Color color;
   final double size;
   final VoidCallback? onTap;
+  final bool isActive;
 
   const HorizontalScrollHint({
     super.key,
     required this.color,
     this.size = 18,
     this.onTap,
+    this.isActive = true,
   });
 
   @override
@@ -28,12 +30,29 @@ class _HorizontalScrollHintState extends State<HorizontalScrollHint>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 850),
-    )..repeat(reverse: true);
+    );
 
     _animation = Tween<double>(
       begin: 0,
       end: 4,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+
+    if (widget.isActive) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant HorizontalScrollHint oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (widget.isActive == oldWidget.isActive) return;
+
+    if (widget.isActive) {
+      _controller.repeat(reverse: true);
+    } else {
+      _controller.stop();
+    }
   }
 
   @override
@@ -59,12 +78,6 @@ class _HorizontalScrollHintState extends State<HorizontalScrollHint>
             child: Center(
               child: AnimatedBuilder(
                 animation: _animation,
-                builder: (context, child) {
-                  return Transform.translate(
-                    offset: Offset((isRtl ? -1 : 1) * _animation.value, 0),
-                    child: child,
-                  );
-                },
                 child: Transform.flip(
                   flipX: isRtl,
                   child: Icon(
@@ -73,6 +86,12 @@ class _HorizontalScrollHintState extends State<HorizontalScrollHint>
                     color: widget.color,
                   ),
                 ),
+                builder: (context, child) {
+                  return Transform.translate(
+                    offset: Offset((isRtl ? -1 : 1) * _animation.value, 0),
+                    child: child,
+                  );
+                },
               ),
             ),
           ),
