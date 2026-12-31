@@ -49,3 +49,22 @@ Future<bool> openPlayStoreListing(String packageId) async {
 Future<bool> openPocketlyPlayStoreListing() {
   return openPlayStoreListing(kPocketlyPlayStoreId);
 }
+
+/// Opens a promo listing in the store for the current platform.
+Future<bool> openPromoAppListing({
+  required String packageId,
+  String? appStoreUrl,
+}) async {
+  if (!kIsWeb && Platform.isIOS && appStoreUrl != null) {
+    try {
+      return await launchUrl(
+        Uri.parse(appStoreUrl),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  return openPlayStoreListing(packageId);
+}

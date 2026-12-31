@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:imrpo/l10n/app_localizations.dart';
 
 class PromoApp {
@@ -7,6 +10,7 @@ class PromoApp {
     required this.name,
     required this.packageId,
     required this.body,
+    this.appStoreUrl,
   });
 
   final String poster;
@@ -14,6 +18,13 @@ class PromoApp {
   final String name;
   final String packageId;
   final String Function(AppLocalizations l10n) body;
+  final String? appStoreUrl;
+
+  bool get isVisible {
+    if (kIsWeb) return true;
+    if (Platform.isIOS) return appStoreUrl != null;
+    return true;
+  }
 }
 
 const promoApps = [
@@ -36,9 +47,13 @@ const promoApps = [
     logo: 'assets/app_playo.webp',
     name: 'PLAYO',
     packageId: 'com.yasmen.playo',
+    appStoreUrl: 'https://apps.apple.com/eg/app/playo/id6850712370',
     body: _playoBody,
   ),
 ];
+
+List<PromoApp> get visiblePromoApps =>
+    promoApps.where((app) => app.isVisible).toList(growable: false);
 
 String _rawiBody(AppLocalizations l10n) => l10n.moreAppsRawiBody;
 

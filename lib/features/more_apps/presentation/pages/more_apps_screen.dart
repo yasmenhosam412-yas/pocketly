@@ -11,6 +11,7 @@ class MoreAppsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final palette = context.appPalette;
+    final apps = visiblePromoApps;
 
     return Scaffold(
       backgroundColor: palette.scaffold,
@@ -33,10 +34,10 @@ class MoreAppsScreen extends StatelessWidget {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
             sliver: SliverList.separated(
-              itemCount: promoApps.length,
+              itemCount: apps.length,
               separatorBuilder: (_, index) => SizedBox(height: 20),
               itemBuilder: (context, index) {
-                return _AppCard(app: promoApps[index]);
+                return _AppCard(app: apps[index]);
               },
             ),
           ),
@@ -51,7 +52,10 @@ class _AppCard extends StatelessWidget {
 
   final PromoApp app;
 
-  void _open() => openPlayStoreListing(app.packageId);
+  void _open() => openPromoAppListing(
+        packageId: app.packageId,
+        appStoreUrl: app.appStoreUrl,
+      );
 
   @override
   Widget build(BuildContext context) {

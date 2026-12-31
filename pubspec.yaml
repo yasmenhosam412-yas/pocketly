@@ -1,7 +1,7 @@
 name: imrpo
 description: "Pockio personal finance app for tracking income, expenses, and savings."
 publish_to: 'none'
-version: 6.17.5+17
+version: 7.18.6+18
 
 environment:
   sdk: ^3.11.5
@@ -66,3 +66,4 @@ flutter_launcher_icons:
   image_path: "assets/wallet.png"
   min_sdk_android: 21
   remove_alpha_ios: true
+  background_color_ios: "#F7F3EF"
