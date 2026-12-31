@@ -1,5 +1,5 @@
 name: imrpo
-description: "A new Flutter project."
+description: "Pockio personal finance app for tracking income, expenses, and savings."
 publish_to: 'none'
 version: 6.17.5+17
 
@@ -47,6 +47,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  config:
+    enable-swift-package-manager: false
   assets:
     - assets/
 
@@ -63,3 +65,4 @@ flutter_launcher_icons:
   ios: true
   image_path: "assets/wallet.png"
   min_sdk_android: 21
+  remove_alpha_ios: true

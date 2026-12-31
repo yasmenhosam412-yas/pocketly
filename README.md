@@ -51,6 +51,22 @@ The project follows **Clean Architecture** principles with:
 
 Contributions, issues, and feature requests are welcome.
 
+## iOS App Store (Codemagic)
+
+The iOS bundle ID is `com.yasmen.pocketly`. Codemagic workflows live in `codemagic.yaml`:
+
+- `ios-testflight` builds a signed IPA and uploads it to TestFlight
+- `ios-app-store` uploads the build and submits it for App Store review
+
+Before the first Codemagic run:
+
+1. Create the App Store Connect app with bundle ID `com.yasmen.pocketly`.
+2. In Codemagic, add an App Store Connect API key named `pockio`.
+3. Fetch an Apple Distribution certificate and App Store provisioning profile for that bundle ID.
+4. Optionally set `APP_STORE_APPLE_ID` in the workflow variables so build numbers auto-increment.
+5. Host `docs/privacy-policy.html` and paste the public URL into App Store Connect.
+6. Add an iOS app in Firebase (`pocketly-fea6e`) and run FlutterFire so push notifications work on iPhone.
+
 ## 📄 License
 
 This project is licensed under the MIT License.

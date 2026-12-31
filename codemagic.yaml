@@ -1,0 +1,135 @@
+# Codemagic CI/CD for Pockio iOS.
+#
+# One-time setup in Codemagic:
+# 1. Team integrations > Developer Portal: add an App Store Connect API key
+#    named exactly "pockio" with App Manager access.
+# 2. Code signing identities: fetch or upload an Apple Distribution certificate
+#    and an App Store profile for bundle ID com.yasmen.pocketly.
+#    Enable Push Notifications on that App ID.
+# 3. Optional: set APP_STORE_APPLE_ID in the workflow variables so Codemagic
+#    can auto-increment the TestFlight build number.
+# 4. Create the app record in App Store Connect before the first upload.
+#
+# Workflows:
+# - ios-testflight: signed IPA -> App Store Connect / TestFlight
+# - ios-app-store: same build, then submit for App Store review
+
+workflows:
+  ios-testflight:
+    name: iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    integrations:
+      app_store_connect: pockio
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.yasmen.pocketly
+      vars:
+        BUNDLE_ID: com.yasmen.pocketly
+        # Optional. Set this in Codemagic to auto-increment from TestFlight.
+        # APP_STORE_APPLE_ID: "1234567890"
+      flutter: 3.47.9
+      xcode: latest
+      cocoapods: default
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: "v*"
+          include: true
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Install CocoaPods
+        script: |
+          cd ios
+          pod install
+      - name: Set up code signing
+        script: xcode-project use-profiles
+      - name: Flutter analyze
+        script: flutter analyze --no-fatal-infos
+      - name: Set build number
+        script: |
+          BUILD_NAME=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          if [ -n "${APP_STORE_APPLE_ID:-}" ]; then
+            LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+            NEW_BUILD_NUMBER=$((LATEST + 1))
+          else
+            NEW_BUILD_NUMBER=$(( ${BUILD_NUMBER:-1} + 100 ))
+          fi
+          echo "BUILD_NAME=$BUILD_NAME" >> "$CM_ENV"
+          echo "NEW_BUILD_NUMBER=$NEW_BUILD_NUMBER" >> "$CM_ENV"
+          echo "Building $BUILD_NAME ($NEW_BUILD_NUMBER)"
+      - name: Build signed IPA
+        script: |
+          flutter build ipa --release \
+            --build-name="$BUILD_NAME" \
+            --build-number="$NEW_BUILD_NUMBER" \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - flutter_drive.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  ios-app-store:
+    name: iOS App Store
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    integrations:
+      app_store_connect: pockio
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.yasmen.pocketly
+      vars:
+        BUNDLE_ID: com.yasmen.pocketly
+        # Optional. Set this in Codemagic to auto-increment from TestFlight.
+        # APP_STORE_APPLE_ID: "1234567890"
+      flutter: 3.47.9
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Install CocoaPods
+        script: |
+          cd ios
+          pod install
+      - name: Set up code signing
+        script: xcode-project use-profiles
+      - name: Flutter analyze
+        script: flutter analyze --no-fatal-infos
+      - name: Set build number
+        script: |
+          BUILD_NAME=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          if [ -n "${APP_STORE_APPLE_ID:-}" ]; then
+            LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+            NEW_BUILD_NUMBER=$((LATEST + 1))
+          else
+            NEW_BUILD_NUMBER=$(( ${BUILD_NUMBER:-1} + 100 ))
+          fi
+          echo "BUILD_NAME=$BUILD_NAME" >> "$CM_ENV"
+          echo "NEW_BUILD_NUMBER=$NEW_BUILD_NUMBER" >> "$CM_ENV"
+          echo "Building $BUILD_NAME ($NEW_BUILD_NUMBER)"
+      - name: Build signed IPA
+        script: |
+          flutter build ipa --release \
+            --build-name="$BUILD_NAME" \
+            --build-number="$NEW_BUILD_NUMBER" \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - flutter_drive.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: true
+        release_type: MANUAL
+        cancel_previous_submissions: true
