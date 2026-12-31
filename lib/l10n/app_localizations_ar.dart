@@ -2792,6 +2792,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get smartImportSmsEmpty => 'ملقيناش رسائل فلوس. ادّي إذن SMS لو طلب منك.';
 
   @override
+  String get smartImportSmsIosEmpty => 'شاركي رسالة البنك لـ Pockio: افتحي الرسالة، مشاركة، بعدين استيراد لـ Pockio. تقدري كمان تلصقيها، أو تبعتيها بأتمتة الاختصارات.';
+
+  @override
   String get smartImportSmsFailed => 'ما قدرناش نقرا رسائل SMS.';
 
   @override

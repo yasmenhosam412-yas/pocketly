@@ -1620,6 +1620,7 @@
   "smartImportAddToApp": "ضيف للتطبيق",
   "smartImportSmsNotSupported": "قراءة SMS على أندرويد بس.",
   "smartImportSmsEmpty": "ملقيناش رسائل فلوس. ادّي إذن SMS لو طلب منك.",
+  "smartImportSmsIosEmpty": "شاركي رسالة البنك لـ Pockio: افتحي الرسالة، مشاركة، بعدين استيراد لـ Pockio. تقدري كمان تلصقيها، أو تبعتيها بأتمتة الاختصارات.",
   "smartImportSmsFailed": "ما قدرناش نقرا رسائل SMS.",
   "smartImportReloadSms": "حمّل تاني",
   "smartImportSmsAlreadyAdded": "اتضافت قبل كده",

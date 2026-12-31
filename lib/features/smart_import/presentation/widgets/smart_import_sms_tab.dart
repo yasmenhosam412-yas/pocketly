@@ -3,6 +3,7 @@ import 'package:imrpo/core/l10n/l10n_entity_strings.dart';
 import 'package:imrpo/core/models/parsed_financial_entry.dart';
 import 'package:imrpo/core/services/currency_preferences.dart';
 import 'package:imrpo/core/services/service_locator.dart';
+import 'package:imrpo/core/services/ios_shared_sms_store.dart';
 import 'package:imrpo/core/services/sms_bulk_import_service.dart';
 import 'package:imrpo/core/services/sms_import_service.dart';
 import 'package:imrpo/core/services/sms_imported_registry.dart';
@@ -56,6 +57,9 @@ class _SmartImportSmsTabState extends State<SmartImportSmsTab> {
     super.initState();
     widget.tabController.addListener(_onTabChanged);
     widget.scrollController.addListener(_onScroll);
+    if (!_smsService.readsInbox) {
+      getIt<IosSharedSmsStore>().addListener(_onSharedSmsChanged);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _ensureLoadedIfNeeded();
     });
@@ -65,7 +69,18 @@ class _SmartImportSmsTabState extends State<SmartImportSmsTab> {
   void dispose() {
     widget.tabController.removeListener(_onTabChanged);
     widget.scrollController.removeListener(_onScroll);
+    if (!_smsService.readsInbox) {
+      getIt<IosSharedSmsStore>().removeListener(_onSharedSmsChanged);
+    }
     super.dispose();
+  }
+
+  void _onSharedSmsChanged() {
+    if (!mounted) return;
+    _loadRequested = false;
+    if (widget.tabController.index == SmartImportSmsTab.tabIndex) {
+      _loadSms();
+    }
   }
 
   void _onTabChanged() {
@@ -231,7 +246,9 @@ class _SmartImportSmsTabState extends State<SmartImportSmsTab> {
         _hasMore = _hasMoreAfterPage(page, items.length);
         _pruneSelection();
         if (items.isEmpty) {
-          _error = l10n.smartImportSmsEmpty;
+          _error = _smsService.readsInbox
+              ? l10n.smartImportSmsEmpty
+              : l10n.smartImportSmsIosEmpty;
         }
       });
     } catch (_) {
@@ -434,7 +451,10 @@ class _SmartImportSmsTabState extends State<SmartImportSmsTab> {
         children: [
           _CenterMessage(
             icon: Icons.sms_failed_outlined,
-            message: _error ?? l10n.smartImportSmsEmpty,
+            message: _error ??
+                (_smsService.readsInbox
+                    ? l10n.smartImportSmsEmpty
+                    : l10n.smartImportSmsIosEmpty),
             actionLabel: l10n.smartImportReloadSms,
             onAction: _loadSms,
           ),

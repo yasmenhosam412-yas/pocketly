@@ -63,9 +63,10 @@ Before the first Codemagic run:
 1. Create the App Store Connect app with bundle ID `com.yasmen.pocketly`.
 2. In Codemagic, add an App Store Connect API key named `pockio`.
 3. Fetch an Apple Distribution certificate and App Store provisioning profile for that bundle ID.
-4. Optionally set `APP_STORE_APPLE_ID` in the workflow variables so build numbers auto-increment.
-5. Host `docs/privacy-policy.html` and paste the public URL into App Store Connect.
-6. Add an iOS app in Firebase (`pocketly-fea6e`) and run FlutterFire so push notifications work on iPhone.
+4. Enable App Groups on `com.yasmen.pocketly` and create `com.yasmen.pocketly.ShareExtension` with the same App Group `group.com.yasmen.pocketly`. Fetch an App Store profile for the Share Extension as well. iPhone users import bank SMS by sharing the message to Pockio, because iOS does not allow inbox access.
+5. Optionally set `APP_STORE_APPLE_ID` in the workflow variables so build numbers auto-increment.
+6. Host `docs/privacy-policy.html` and paste the public URL into App Store Connect.
+7. Add an iOS app in Firebase (`pocketly-fea6e`) and run FlutterFire so push notifications work on iPhone.
 
 ## 📄 License
 

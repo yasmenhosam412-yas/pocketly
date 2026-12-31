@@ -25,6 +25,7 @@ import 'package:imrpo/core/services/home_date_filter.dart';
 import 'package:imrpo/core/services/initial_balance_store.dart';
 import 'package:imrpo/core/services/expense_shortcuts_store.dart';
 import 'package:imrpo/core/services/smart_import_draft_store.dart';
+import 'package:imrpo/core/services/ios_shared_sms_store.dart';
 import 'package:imrpo/core/services/shared_text_import_store.dart';
 import 'package:imrpo/core/services/merchant_memory_store.dart';
 import 'package:imrpo/core/services/payment_methods_store.dart';
@@ -177,6 +178,7 @@ void setupServiceLocator() {
   getIt.registerLazySingleton<SharedTextImportStore>(
     () => SharedTextImportStore(),
   );
+  getIt.registerLazySingleton<IosSharedSmsStore>(() => IosSharedSmsStore());
   getIt.registerLazySingleton<PaymentMethodsStore>(() => PaymentMethodsStore());
   getIt.registerLazySingleton<WalletCurrencyStore>(() => WalletCurrencyStore());
   getIt.registerLazySingleton<MerchantMemoryStore>(() => MerchantMemoryStore());

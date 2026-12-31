@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:imrpo/core/services/ios_shared_sms_store.dart';
 import 'package:imrpo/core/services/notification_tap_router.dart';
 import 'package:imrpo/core/services/service_locator.dart';
 import 'package:imrpo/core/services/shared_text_import_store.dart';
@@ -44,8 +46,15 @@ class SmsImportNudgeService extends ChangeNotifier {
       _pendingCount > 0 &&
       _pendingFingerprint != _dismissedFingerprint;
 
+  bool get _iosShareFlow => !kIsWeb && Platform.isIOS;
+
   bool get showDiscoverBanner {
-    if (!_supported || _permissionGranted) return false;
+    if (!_supported) return false;
+    if (_iosShareFlow) {
+      if (_pendingCount > 0) return false;
+    } else if (_permissionGranted) {
+      return false;
+    }
     final dismissed = _discoverDismissedAt;
     if (dismissed == null) return true;
     return DateTime.now().difference(dismissed) > const Duration(days: 3);
@@ -99,7 +108,7 @@ class SmsImportNudgeService extends ChangeNotifier {
   }
 
   Future<void> dismissBanner() async {
-    if (!_permissionGranted) {
+    if (!_permissionGranted || _pendingCount == 0) {
       await dismissDiscovery();
       return;
     }
@@ -131,6 +140,14 @@ class SmsImportNudgeService extends ChangeNotifier {
         unawaited(refresh());
       });
     });
+    if (_iosShareFlow) {
+      getIt<IosSharedSmsStore>().addListener(() {
+        _rescanTimer?.cancel();
+        _rescanTimer = Timer(const Duration(seconds: 1), () {
+          unawaited(refresh());
+        });
+      });
+    }
   }
 
   Future<void> _loadDiscoverDismissed() async {

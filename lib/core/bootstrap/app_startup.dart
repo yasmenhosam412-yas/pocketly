@@ -22,6 +22,7 @@ import 'package:imrpo/core/services/salary_day_preferences.dart';
 import 'package:imrpo/core/services/merchant_memory_store.dart';
 import 'package:imrpo/core/services/service_locator.dart';
 import 'package:imrpo/core/services/share_text_import_bridge.dart';
+import 'package:imrpo/core/services/ios_shared_sms_store.dart';
 import 'package:imrpo/core/services/sms_imported_registry.dart';
 import 'package:imrpo/core/services/theme_preferences.dart';
 import 'package:imrpo/core/services/wallet_currency_store.dart';
@@ -54,6 +55,7 @@ Future<void> runDeferredAppStartup() async {
     getIt<MerchantMemoryStore>().load(),
     getIt<SalaryDayPreferences>().load(),
     getIt<SmsImportedRegistry>().load(),
+    getIt<IosSharedSmsStore>().load(),
     getIt<NotificationInboxStore>().load(),
   ]);
 

@@ -4,8 +4,10 @@
 # 1. Team integrations > Developer Portal: add an App Store Connect API key
 #    named exactly "pockio" with App Manager access.
 # 2. Code signing identities: fetch or upload an Apple Distribution certificate
-#    and an App Store profile for bundle ID com.yasmen.pocketly.
-#    Enable Push Notifications on that App ID.
+#    and App Store profiles for com.yasmen.pocketly and
+#    com.yasmen.pocketly.ShareExtension. Enable Push Notifications and the
+#    App Group group.com.yasmen.pocketly on the main App ID, and the same
+#    App Group on the Share Extension App ID.
 # 3. Optional: set APP_STORE_APPLE_ID in the workflow variables so Codemagic
 #    can auto-increment the TestFlight build number.
 # 4. Create the app record in App Store Connect before the first upload.

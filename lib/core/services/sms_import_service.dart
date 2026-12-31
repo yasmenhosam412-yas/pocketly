@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_sms_inbox/flutter_sms_inbox.dart';
 import 'package:imrpo/core/models/parsed_financial_entry.dart';
 import 'package:imrpo/core/services/currency_preferences.dart';
+import 'package:imrpo/core/services/ios_shared_sms_store.dart';
 import 'package:imrpo/core/services/service_locator.dart';
 import 'package:imrpo/core/services/transaction_text_parser.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -133,16 +134,22 @@ class SmsImportService {
   /// Yield to the UI thread while parsing large raw batches.
   static const _parseYieldEvery = 40;
 
-  bool get isSupported => !kIsWeb && Platform.isAndroid;
+  bool get isSupported =>
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
+  /// Android can scan the SMS inbox. iOS only receives messages the user shares.
+  bool get readsInbox => !kIsWeb && Platform.isAndroid;
 
   Future<bool> requestPermission() async {
     if (!isSupported) return false;
+    if (!readsInbox) return true;
     final status = await Permission.sms.request();
     return status.isGranted;
   }
 
   Future<bool> hasPermission() async {
     if (!isSupported) return false;
+    if (!readsInbox) return true;
     return Permission.sms.isGranted;
   }
 
@@ -154,6 +161,10 @@ class SmsImportService {
   }) async {
     if (!isSupported) {
       return const SmsPageResult(items: [], nextRawStart: 0, hasMore: false);
+    }
+
+    if (!readsInbox) {
+      return _loadSharedMessagesPage(rawStart: rawStart, pageSize: pageSize);
     }
 
     final granted = await hasPermission() || await requestPermission();
@@ -230,6 +241,66 @@ class SmsImportService {
       rawStart: 0,
       pageSize: targetCount,
       maxRawScan: _initialMaxRawScan,
+    );
+  }
+
+  Future<SmsPageResult> _loadSharedMessagesPage({
+    required int rawStart,
+    required int pageSize,
+  }) async {
+    final store = getIt<IosSharedSmsStore>();
+    await store.load();
+    final shared = store.items;
+    if (rawStart >= shared.length) {
+      return SmsPageResult(
+        items: const [],
+        nextRawStart: shared.length,
+        hasMore: false,
+        rawScanned: 0,
+      );
+    }
+
+    final items = <SmsMessageItem>[];
+    var offset = rawStart;
+    while (offset < shared.length && items.length < pageSize) {
+      final mapped = _mapShared(shared[offset]);
+      offset += 1;
+      if (mapped != null) items.add(mapped);
+    }
+
+    items.sort(_compareItemsByDateDesc);
+    return SmsPageResult(
+      items: items,
+      nextRawStart: offset,
+      hasMore: offset < shared.length,
+      rawScanned: offset - rawStart,
+    );
+  }
+
+  SmsMessageItem? _mapShared(IosSharedSms msg) {
+    final parsed = TransactionTextParser.parseSms(
+      msg.body,
+      defaultCurrencyCode: getIt<CurrencyPreferences>().displayCode,
+      smsReceivedAt: msg.receivedAt,
+    );
+    if (parsed == null) return null;
+
+    final transactionDate = parsed.date ?? msg.receivedAt;
+    final titleBody =
+        parsed.rawText.trim().isNotEmpty ? parsed.rawText : msg.body;
+    return SmsMessageItem(
+      id: msg.id,
+      sender: '',
+      body: msg.body,
+      date: transactionDate,
+      parsed: parsed.copyWith(
+        date: transactionDate,
+        title: TransactionTextParser.resolveSmsTitle(
+          parsedTitle: parsed.title,
+          body: titleBody,
+          sender: '',
+        ),
+      ),
     );
   }
 

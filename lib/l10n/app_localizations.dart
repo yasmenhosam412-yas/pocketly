@@ -5213,6 +5213,12 @@ abstract class AppLocalizations {
   /// **'No financial SMS messages found. Grant SMS permission if prompted.'**
   String get smartImportSmsEmpty;
 
+  /// No description provided for @smartImportSmsIosEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Share a bank SMS to Pockio: open the message, tap Share, then Import to Pockio. You can also paste it, or send it with a Shortcuts automation.'**
+  String get smartImportSmsIosEmpty;
+
   /// No description provided for @smartImportSmsFailed.
   ///
   /// In en, this message translates to:

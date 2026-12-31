@@ -2792,6 +2792,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get smartImportSmsEmpty => 'No financial SMS messages found. Grant SMS permission if prompted.';
 
   @override
+  String get smartImportSmsIosEmpty => 'Share a bank SMS to Pockio: open the message, tap Share, then Import to Pockio. You can also paste it, or send it with a Shortcuts automation.';
+
+  @override
   String get smartImportSmsFailed => 'Could not read SMS messages.';
 
   @override
